@@ -175,12 +175,12 @@
             <div class="flex flex-col gap-4 mb-6">
                 <h2 class="text-xl font-bold text-primary"><i class="fas fa-folder-open mr-2"></i> Rekod Laporan</h2>
                 
-                <!-- KOTAK MUAT TURUN PDF BULANAN (FIT TO PAGE) -->
+                <!-- KOTAK MUAT TURUN & CETAK LAPORAN BULANAN -->
                 <div class="bg-gradient-to-r from-blue-900 to-blue-700 text-white p-4 rounded-xl shadow-md">
                     <h3 class="text-sm font-bold mb-2 flex items-center gap-2">
-                        <i class="fas fa-file-pdf text-yellow-300"></i> Muat Turun Laporan Bulanan (Fit To Page)
+                        <i class="fas fa-calendar-check text-yellow-300"></i> Muat Turun & Cetak Laporan Bulanan
                     </h3>
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                         <select id="bulanPilihan" class="p-2 rounded-lg text-gray-800 text-xs font-semibold border-0 focus:ring-2 focus:ring-yellow-400">
                             <option value="01">Januari</option>
                             <option value="02">Februari</option>
@@ -196,8 +196,11 @@
                             <option value="12">Disember</option>
                         </select>
                         <select id="tahunPilihan" class="p-2 rounded-lg text-gray-800 text-xs font-semibold border-0 focus:ring-2 focus:ring-yellow-400"></select>
+                        <button type="button" onclick="window.cetakLaporanBulanan()" class="bg-white hover:bg-blue-50 text-blue-900 font-bold py-2 px-3 rounded-lg text-xs shadow transition flex items-center justify-center gap-1">
+                            <i class="fas fa-print"></i> Cetak Semua
+                        </button>
                         <button type="button" onclick="window.muatTurunPDFBulanan()" class="bg-yellow-400 hover:bg-yellow-300 text-blue-950 font-bold py-2 px-3 rounded-lg text-xs shadow transition flex items-center justify-center gap-1">
-                            <i class="fas fa-download"></i> PDF Bulanan
+                            <i class="fas fa-file-pdf"></i> PDF Bulanan
                         </button>
                     </div>
                 </div>
@@ -482,11 +485,11 @@
         window.hapusRekod = async (id) => { if(confirm("Padam rekod secara kekal?")) await deleteDoc(doc(db, 'artifacts', appIdInternal, 'public', 'data', 'laporan_guru', id)); };
 
         // ================= TEMPLAT HTML (100% TEGUH) UNTUK CETAK & PDF =================
-        const getReportHTML = (r, isPrint) => {
-            const attendance = JSON.parse(r.kehadiran);
-            const kebersihan = JSON.parse(r.kebersihan);
-            const peristiwa = JSON.parse(r.peristiwa);
-            const staf = JSON.parse(r.staf);
+        const getReportHTML = (r, isPrint, isMonthlyBatch = false) => {
+            const attendance = JSON.parse(r.kehadiran || "[]");
+            const kebersihan = JSON.parse(r.kebersihan || "[]");
+            const peristiwa = JSON.parse(r.peristiwa || "[]");
+            const staf = JSON.parse(r.staf || "[]");
             
             // JAWATAN UNTUK DISEMAK OLEH
             const jawatanPenyemak = r.penyemak ? (rolePentadbir[r.penyemak] || "") : "";
@@ -495,107 +498,109 @@
             const tableRows = attendance.map((tak, i) => {
                 const k = dataKelas[i]; const s = k.j; const h = s - tak; const p = s === 0 ? 0 : Math.round((h/s)*100);
                 gS += s; gT += tak; gH += h;
-                return `<tr><td style="border:1px solid #000; padding:4px; font-size:9pt;">${k.n}</td><td style="border:1px solid #000; padding:4px; text-align:center; font-size:9pt;">${s}</td><td style="border:1px solid #000; padding:4px; text-align:center; font-size:9pt;">${tak}</td><td style="border:1px solid #000; padding:4px; text-align:center; font-size:9pt;">${h}</td><td style="border:1px solid #000; padding:4px; text-align:center; font-size:9pt;">${p}%</td></tr>`;
+                return `<tr><td style="border:1px solid #000; padding:3px 4px; font-size:8.5pt;">${k.n}</td><td style="border:1px solid #000; padding:3px 4px; text-align:center; font-size:8.5pt;">${s}</td><td style="border:1px solid #000; padding:3px 4px; text-align:center; font-size:8.5pt;">${tak}</td><td style="border:1px solid #000; padding:3px 4px; text-align:center; font-size:8.5pt;">${h}</td><td style="border:1px solid #000; padding:3px 4px; text-align:center; font-size:8.5pt;">${p}%</td></tr>`;
             }).join('');
 
-            const containerWidth = isPrint ? '100%' : '1024px';
+            // Lebar 980px menjamin tiada margin terkeluar pada kertas A4 Landscape (297mm)
+            const containerWidth = isPrint ? '100%' : '980px';
+            const pageBreakAttr = isMonthlyBatch ? 'page-break-after: always;' : '';
 
             return `
-                <div style="width: ${containerWidth}; padding: 15px; font-family: Arial, sans-serif; background: #fff; color: #000; line-height: 1.4; margin: 0 auto; box-sizing: border-box;">
-                    <div style="text-align:center; border-bottom: 2px solid #1e3a8a; padding-bottom: 10px; margin-bottom: 15px;">
+                <div style="width: ${containerWidth}; max-width: 100%; padding: 10px 12px; font-family: Arial, sans-serif; background: #fff; color: #000; line-height: 1.35; margin: 0 auto; box-sizing: border-box; ${pageBreakAttr}">
+                    <div style="text-align:center; border-bottom: 2px solid #1e3a8a; padding-bottom: 8px; margin-bottom: 12px;">
                         <table style="width:100%; border:none;">
                             <tr>
-                                <td style="width:80px; text-align:left; border:none;"><img src="logo.png" style="height: 60px;" onerror="this.style.display='none'"/></td>
+                                <td style="width:75px; text-align:left; border:none;"><img src="logo.png" style="height: 55px;" onerror="this.style.display='none'"/></td>
                                 <td style="text-align:center; border:none; vertical-align:middle;">
-                                    <h2 style="margin:0; font-size: 16pt; color: #1e3a8a;">LAPORAN HARIAN GURU BERTUGAS</h2>
-                                    <h3 style="margin:0; font-size: 12pt;">SK PENDIDIKAN KHAS MIRI</h3>
+                                    <h2 style="margin:0; font-size: 15pt; color: #1e3a8a;">LAPORAN HARIAN GURU BERTUGAS</h2>
+                                    <h3 style="margin:0; font-size: 11pt;">SK PENDIDIKAN KHAS MIRI</h3>
                                 </td>
-                                <td style="width:80px; border:none;"></td>
+                                <td style="width:75px; border:none;"></td>
                             </tr>
                         </table>
                     </div>
 
-                    <table style="width:100%; border-collapse: collapse; margin-bottom: 15px; table-layout: fixed;">
+                    <table style="width:100%; border-collapse: collapse; margin-bottom: 12px; table-layout: fixed;">
                         <tr>
-                            <td style="border:1px solid #000; padding:6px; font-weight:bold; background:#f3f4f6; width:15%; font-size:10pt;">Tarikh</td>
-                            <td style="border:1px solid #000; padding:6px; width:35%; font-size:10pt;">${r.tarikh}</td>
-                            <td style="border:1px solid #000; padding:6px; font-weight:bold; background:#f3f4f6; width:15%; font-size:10pt;">Hari</td>
-                            <td style="border:1px solid #000; padding:6px; width:35%; font-size:10pt;">${r.hari}</td>
+                            <td style="border:1px solid #000; padding:5px; font-weight:bold; background:#f3f4f6; width:15%; font-size:9.5pt;">Tarikh</td>
+                            <td style="border:1px solid #000; padding:5px; width:35%; font-size:9.5pt;">${r.tarikh}</td>
+                            <td style="border:1px solid #000; padding:5px; font-weight:bold; background:#f3f4f6; width:15%; font-size:9.5pt;">Hari</td>
+                            <td style="border:1px solid #000; padding:5px; width:35%; font-size:9.5pt;">${r.hari}</td>
                         </tr>
                         <tr>
-                            <td style="border:1px solid #000; padding:6px; font-weight:bold; background:#f3f4f6; font-size:10pt;">Kumpulan</td>
-                            <td style="border:1px solid #000; padding:6px; font-size:10pt;">${r.kumpulan}</td>
-                            <td style="border:1px solid #000; padding:6px; font-weight:bold; background:#f3f4f6; font-size:10pt;">Minggu</td>
-                            <td style="border:1px solid #000; padding:6px; font-size:10pt;">Minggu ${r.minggu}</td>
+                            <td style="border:1px solid #000; padding:5px; font-weight:bold; background:#f3f4f6; font-size:9.5pt;">Kumpulan</td>
+                            <td style="border:1px solid #000; padding:5px; font-size:9.5pt;">${r.kumpulan}</td>
+                            <td style="border:1px solid #000; padding:5px; font-weight:bold; background:#f3f4f6; font-size:9.5pt;">Minggu</td>
+                            <td style="border:1px solid #000; padding:5px; font-size:9.5pt;">Minggu ${r.minggu}</td>
                         </tr>
                     </table>
 
-                    <table style="width: 100%; border: none; border-collapse: collapse; margin-bottom: 10px; table-layout: fixed;">
+                    <table style="width: 100%; border: none; border-collapse: collapse; margin-bottom: 8px; table-layout: fixed;">
                         <tr>
-                            <td style="width: 55%; border: none; vertical-align: top; padding-right: 15px;">
-                                <div style="background:#1e3a8a; color:#fff; padding:6px; margin:0 0 8px 0; font-size: 10pt; font-weight:bold; text-align: center;">DATA KEHADIRAN MURID</div>
+                            <td style="width: 55%; border: none; vertical-align: top; padding-right: 10px;">
+                                <div style="background:#1e3a8a; color:#fff; padding:5px; margin:0 0 6px 0; font-size: 9.5pt; font-weight:bold; text-align: center;">DATA KEHADIRAN MURID</div>
                                 <table style="width:100%; border-collapse: collapse; table-layout: fixed;">
                                     <thead><tr style="background:#f3f4f6;">
-                                        <th style="border:1px solid #000; padding:5px; text-align:left; font-size:9pt; width:36%;">Kelas</th>
-                                        <th style="border:1px solid #000; padding:5px; font-size:9pt; width:16%;">Jumlah</th>
-                                        <th style="border:1px solid #000; padding:5px; font-size:9pt; width:16%;">T.Hadir</th>
-                                        <th style="border:1px solid #000; padding:5px; font-size:9pt; width:16%;">Hadir</th>
-                                        <th style="border:1px solid #000; padding:5px; font-size:9pt; width:16%;">%</th>
+                                        <th style="border:1px solid #000; padding:4px; text-align:left; font-size:8.5pt; width:36%;">Kelas</th>
+                                        <th style="border:1px solid #000; padding:4px; font-size:8.5pt; width:16%;">Jumlah</th>
+                                        <th style="border:1px solid #000; padding:4px; font-size:8.5pt; width:16%;">T.Hadir</th>
+                                        <th style="border:1px solid #000; padding:4px; font-size:8.5pt; width:16%;">Hadir</th>
+                                        <th style="border:1px solid #000; padding:4px; font-size:8.5pt; width:16%;">%</th>
                                     </tr></thead>
                                     <tbody>${tableRows}</tbody>
                                     <tr style="font-weight:bold; background:#e5e7eb;">
-                                        <td style="border:1px solid #000; padding:5px; text-align:left; font-size:9pt;">JUMLAH</td>
-                                        <td style="border:1px solid #000; padding:5px; text-align:center; font-size:9pt;">${gS}</td>
-                                        <td style="border:1px solid #000; padding:5px; text-align:center; font-size:9pt;">${gT}</td>
-                                        <td style="border:1px solid #000; padding:5px; text-align:center; font-size:9pt;">${gH}</td>
-                                        <td style="border:1px solid #000; padding:5px; text-align:center; font-size:9pt;">${gS===0?0:Math.round((gH/gS)*100)}%</td>
+                                        <td style="border:1px solid #000; padding:4px; text-align:left; font-size:8.5pt;">JUMLAH</td>
+                                        <td style="border:1px solid #000; padding:4px; text-align:center; font-size:8.5pt;">${gS}</td>
+                                        <td style="border:1px solid #000; padding:4px; text-align:center; font-size:8.5pt;">${gT}</td>
+                                        <td style="border:1px solid #000; padding:4px; text-align:center; font-size:8.5pt;">${gH}</td>
+                                        <td style="border:1px solid #000; padding:4px; text-align:center; font-size:8.5pt;">${gS===0?0:Math.round((gH/gS)*100)}%</td>
                                     </tr>
                                 </table>
                             </td>
-                            <td style="width: 45%; border: none; vertical-align: top; padding-left: 15px;">
-                                <div style="background:#1e3a8a; color:#fff; padding:6px; margin:0 0 8px 0; font-size: 10pt; font-weight:bold; text-align: center;">KEBERSIHAN KAWASAN SEKOLAH</div>
-                                <table style="width:100%; border-collapse: collapse; margin-bottom: 15px; table-layout: fixed;">
-                                    ${kawasanBersih.map((kw, i) => `<tr><td style="border:1px solid #000; padding:5px; width:65%; font-weight:bold; background:#f9fafb; font-size:9pt;">${kw}</td><td style="border:1px solid #000; padding:5px; font-size:9pt; text-align:center;">${kebersihan[i]}</td></tr>`).join('')}
+                            <td style="width: 45%; border: none; vertical-align: top; padding-left: 10px;">
+                                <div style="background:#1e3a8a; color:#fff; padding:5px; margin:0 0 6px 0; font-size: 9.5pt; font-weight:bold; text-align: center;">KEBERSIHAN KAWASAN SEKOLAH</div>
+                                <table style="width:100%; border-collapse: collapse; margin-bottom: 12px; table-layout: fixed;">
+                                    ${kawasanBersih.map((kw, i) => `<tr><td style="border:1px solid #000; padding:4px; width:65%; font-weight:bold; background:#f9fafb; font-size:8.5pt;">${kw}</td><td style="border:1px solid #000; padding:4px; font-size:8.5pt; text-align:center;">${kebersihan[i]}</td></tr>`).join('')}
                                 </table>
-                                <div style="border: 1px solid #000; padding:8px; background:#f9fafb; min-height:60px; margin-bottom: 15px; font-size:9pt; word-wrap: break-word;">
+                                <div style="border: 1px solid #000; padding:7px; background:#f9fafb; min-height:55px; margin-bottom: 12px; font-size:8.5pt; word-wrap: break-word;">
                                     <strong>Catatan Disiplin:</strong><br>${r.disiplin || 'Terkawal.'}
                                 </div>
-                                <div style="background:#1e3a8a; color:#fff; padding:6px; margin:0 0 8px 0; font-size: 10pt; font-weight:bold; text-align: center;">STAF TIDAK HADIR</div>
-                                <div style="border: 1px solid #000; padding:8px; min-height:80px; font-size:9pt;">
+                                <div style="background:#1e3a8a; color:#fff; padding:5px; margin:0 0 6px 0; font-size: 9.5pt; font-weight:bold; text-align: center;">STAF TIDAK HADIR</div>
+                                <div style="border: 1px solid #000; padding:7px; min-height:70px; font-size:8.5pt;">
                                     <ul style="margin:0; padding-left:15px;">
-                                        ${staf.length > 0 ? staf.map(s => `<li style="margin-bottom:3px;">${s.n} (${s.s})</li>`).join('') : '<li>Tiada staf tidak hadir.</li>'}
+                                        ${staf.length > 0 ? staf.map(s => `<li style="margin-bottom:2px;">${s.n} (${s.s})</li>`).join('') : '<li>Tiada staf tidak hadir.</li>'}
                                     </ul>
                                 </div>
                             </td>
                         </tr>
                     </table>
 
-                    <div style="page-break-before: always; margin-top: 30px;"></div>
+                    <div style="page-break-before: always; margin-top: 20px;"></div>
 
-                    <div style="background:#1e3a8a; color:#fff; padding:6px; margin:15px 0 8px 0; font-size: 10pt; font-weight:bold;">CATATAN PERISTIWA SEMASA</div>
+                    <div style="background:#1e3a8a; color:#fff; padding:5px; margin:10px 0 6px 0; font-size: 9.5pt; font-weight:bold;">CATATAN PERISTIWA SEMASA</div>
                     <table style="width:100%; border-collapse: collapse; table-layout: fixed;">
-                        ${peristiwa.map((txt, i) => `<tr><td style="border:1px solid #000; padding:8px; width:22%; font-weight:bold; background:#f3f4f6; font-size:9pt; vertical-align:top;">${slots[i]}</td><td style="border:1px solid #000; padding:8px; white-space:pre-wrap; font-size:9pt; vertical-align:top; word-wrap: break-word;">${txt || '-'}</td></tr>`).join('')}
+                        ${peristiwa.map((txt, i) => `<tr><td style="border:1px solid #000; padding:6px; width:22%; font-weight:bold; background:#f3f4f6; font-size:8.5pt; vertical-align:top;">${slots[i]}</td><td style="border:1px solid #000; padding:6px; white-space:pre-wrap; font-size:8.5pt; vertical-align:top; word-wrap: break-word;">${txt || '-'}</td></tr>`).join('')}
                     </table>
 
-                    <div style="background:#1e3a8a; color:#fff; padding:6px; margin:15px 0 8px 0; font-size: 10pt; font-weight:bold;">ULASAN / REFLEKSI GURU BERTUGAS</div>
-                    <div style="border: 1px solid #000; padding:12px; min-height:60px; white-space: pre-wrap; font-size: 9pt; background: #fafafa; word-wrap: break-word;">${r.ulasan || 'Tiada ulasan tambahan.'}</div>
+                    <div style="background:#1e3a8a; color:#fff; padding:5px; margin:12px 0 6px 0; font-size: 9.5pt; font-weight:bold;">ULASAN / REFLEKSI GURU BERTUGAS</div>
+                    <div style="border: 1px solid #000; padding:10px; min-height:55px; white-space: pre-wrap; font-size: 8.5pt; background: #fafafa; word-wrap: break-word;">${r.ulasan || 'Tiada ulasan tambahan.'}</div>
 
-                    <table style="width:100%; margin-top:40px; border: none; text-align: center; table-layout: fixed;">
+                    <table style="width:100%; margin-top:30px; border: none; text-align: center; table-layout: fixed;">
                         <tr>
                             <td style="width:50%; border: none; vertical-align:bottom;">
-                                <p style="margin:0 0 10px 0; font-size: 10pt; font-weight: bold;">Disediakan Oleh:</p>
-                                <img src="${r.sign1}" style="height:70px; margin: 0 auto;" onerror="this.style.display='none'"/><br>
-                                <div style="border-top: 1px solid #000; width: 70%; margin: 5px auto 0 auto; padding-top: 5px;">
-                                    <strong style="font-size: 10pt;">${r.pencatat}</strong><br>
-                                    <span style="font-size: 9pt; color: #444;">Guru Bertugas Mingguan</span>
+                                <p style="margin:0 0 8px 0; font-size: 9.5pt; font-weight: bold;">Disediakan Oleh:</p>
+                                <img src="${r.sign1}" style="height:65px; margin: 0 auto;" onerror="this.style.display='none'"/><br>
+                                <div style="border-top: 1px solid #000; width: 70%; margin: 5px auto 0 auto; padding-top: 4px;">
+                                    <strong style="font-size: 9.5pt;">${r.pencatat}</strong><br>
+                                    <span style="font-size: 8.5pt; color: #444;">Guru Bertugas Mingguan</span>
                                 </div>
                             </td>
                             <td style="width:50%; border: none; vertical-align:bottom;">
-                                <p style="margin:0 0 10px 0; font-size: 10pt; font-weight: bold;">Disemak Oleh:</p>
-                                ${r.sign2 ? `<img src="${r.sign2}" style="height:70px; margin: 0 auto;"/>` : '<div style="height:70px;"></div>'}
-                                <div style="border-top: 1px solid #000; width: 70%; margin: 5px auto 0 auto; padding-top: 5px;">
-                                    <strong style="font-size: 10pt;">${r.penyemak || '<span style="color:#fff;">_</span>'}</strong><br>
-                                    <span style="font-size: 9pt; color: #444;">${jawatanPenyemak || '<span style="color:#fff;">_</span>'}</span>
+                                <p style="margin:0 0 8px 0; font-size: 9.5pt; font-weight: bold;">Disemak Oleh:</p>
+                                ${r.sign2 ? `<img src="${r.sign2}" style="height:65px; margin: 0 auto;"/>` : '<div style="height:65px;"></div>'}
+                                <div style="border-top: 1px solid #000; width: 70%; margin: 5px auto 0 auto; padding-top: 4px;">
+                                    <strong style="font-size: 9.5pt;">${r.penyemak || '<span style="color:#fff;">_</span>'}</strong><br>
+                                    <span style="font-size: 8.5pt; color: #444;">${jawatanPenyemak || '<span style="color:#fff;">_</span>'}</span>
                                 </div>
                             </td>
                         </tr>
@@ -603,187 +608,88 @@
                 </div>`;
         };
 
-        // ================= TEMPLAT KHAS PDF BULANAN (FIT TO PAGE - A4 LANDSCAPE) =================
-        const getMonthlyReportHTML = (rekodBulanan, bulanStr, tahunStr) => {
-            const namaBulan = namaBulanMelayu[bulanStr] || bulanStr;
-            const totalEnrolmen = dataKelas.reduce((acc, k) => acc + k.j, 0);
-
-            // Susun mengikut tarikh menaik (dari 1hb hingga akhir bulan)
-            const sortedRekod = [...rekodBulanan].sort((a, b) => a.tarikh.localeCompare(b.tarikh));
-
-            let sumHadir = 0, sumTakHadir = 0, sumPeratus = 0;
-
-            const rowsHTML = sortedRekod.map((r, idx) => {
-                const attendance = JSON.parse(r.kehadiran || "[]");
-                const kebersihan = JSON.parse(r.kebersihan || "[]");
-                const staf = JSON.parse(r.staf || "[]");
-
-                const takHadir = attendance.reduce((a, b) => a + (parseInt(b) || 0), 0);
-                const hadir = totalEnrolmen - takHadir;
-                const peratus = totalEnrolmen > 0 ? ((hadir / totalEnrolmen) * 100).toFixed(1) : "0.0";
-
-                sumHadir += hadir;
-                sumTakHadir += takHadir;
-                sumPeratus += parseFloat(peratus);
-
-                // Ringkasan Kebersihan
-                const kShort = kebersihan.map(val => val ? val.charAt(0).toUpperCase() : '-').join('/');
-
-                // Ringkasan Staf Tidak Hadir
-                const stafText = staf.length > 0
-                    ? staf.map(s => `${s.n} (${s.s})`).join('; ')
-                    : 'Semua hadir';
-
-                // Gabungan Disiplin & Ulasan
-                const catatanGabung = [r.disiplin, r.ulasan].filter(Boolean).join(' | ') || '-';
-
-                return `
-                    <tr style="background:${idx % 2 === 0 ? '#ffffff' : '#f8fafc'}; page-break-inside: avoid;">
-                        <td style="border:1px solid #334155; padding:3px 4px; text-align:center;">${idx + 1}</td>
-                        <td style="border:1px solid #334155; padding:3px 4px; text-align:center; white-space:nowrap;">${r.tarikh}<br><span style="color:#475569; font-size:6.5pt;">(${r.hari})</span></td>
-                        <td style="border:1px solid #334155; padding:3px 4px; text-align:center;">M${r.minggu}<br><span style="color:#1e3a8a; font-weight:bold;">${r.kumpulan.replace('Kumpulan ', 'K')}</span></td>
-                        <td style="border:1px solid #334155; padding:3px 4px; text-align:center;">${hadir}/${totalEnrolmen}<br><span style="color:#dc2626; font-size:6.5pt;">(TH:${takHadir})</span></td>
-                        <td style="border:1px solid #334155; padding:3px 4px; text-align:center; font-weight:bold;">${peratus}%</td>
-                        <td style="border:1px solid #334155; padding:3px 4px; text-align:center; font-size:6.5pt;">${kShort}</td>
-                        <td style="border:1px solid #334155; padding:3px 4px; text-align:left; font-size:6.5pt; line-height:1.2;">${stafText}</td>
-                        <td style="border:1px solid #334155; padding:3px 4px; text-align:left; font-size:6.5pt; line-height:1.2;">${catatanGabung}</td>
-                        <td style="border:1px solid #334155; padding:3px 4px; text-align:left; font-size:6.5pt; line-height:1.2;">${r.pencatat || '-'}</td>
-                    </tr>
-                `;
-            }).join('');
-
-            const purataPeratus = sortedRekod.length > 0 ? (sumPeratus / sortedRekod.length).toFixed(1) : "0.0";
-
-            // Kiraan saiz font dinamik supaya fit 1 halaman A4 Landscape (tinggi ~190mm)
-            const totalRows = sortedRekod.length;
-            let tableFontSize = '7.5pt';
-            if (totalRows > 18) tableFontSize = '6.2pt';
-            else if (totalRows > 12) tableFontSize = '6.8pt';
-
-            return `
-                <div style="width: 1060px; padding: 10px 14px; font-family: Arial, sans-serif; background: #fff; color: #000; box-sizing: border-box;">
-                    <!-- Header -->
-                    <div style="border-bottom: 2px solid #1e3a8a; padding-bottom: 6px; margin-bottom: 8px;">
-                        <table style="width:100%; border:none; border-collapse:collapse;">
-                            <tr>
-                                <td style="width:65px; text-align:left; border:none; vertical-align:middle;">
-                                    <img src="logo.png" style="height: 48px;" onerror="this.style.display='none'"/>
-                                </td>
-                                <td style="text-align:center; border:none; vertical-align:middle;">
-                                    <h2 style="margin:0; font-size: 13pt; color: #1e3a8a; letter-spacing:0.5px;">RUMUSAN LAPORAN BULANAN GURU BERTUGAS</h2>
-                                    <h3 style="margin:2px 0 0 0; font-size: 10pt; color: #1f2937;">SK PENDIDIKAN KHAS MIRI — BULAN ${namaBulan} ${tahunStr}</h3>
-                                </td>
-                                <td style="width:160px; text-align:right; border:none; vertical-align:middle; font-size:7.5pt; color:#334155;">
-                                    <div><strong>Jumlah Hari Laporan:</strong> ${sortedRekod.length} Hari</div>
-                                    <div><strong>Purata Kehadiran:</strong> ${purataPeratus}%</div>
-                                    <div><strong>Enrolmen Semasa:</strong> ${totalEnrolmen} Murid</div>
-                                </td>
-                            </tr>
-                        </table>
-                    </div>
-
-                    <!-- Jadual Rumusan Bulanan -->
-                    <table style="width:100%; border-collapse: collapse; table-layout: fixed; font-size: ${tableFontSize};">
-                        <thead>
-                            <tr style="background:#1e3a8a; color:#ffffff;">
-                                <th style="border:1px solid #1e3a8a; padding:4px 2px; width:3%;">Bil</th>
-                                <th style="border:1px solid #1e3a8a; padding:4px 2px; width:9%;">Tarikh / Hari</th>
-                                <th style="border:1px solid #1e3a8a; padding:4px 2px; width:6%;">Minggu / Kump</th>
-                                <th style="border:1px solid #1e3a8a; padding:4px 2px; width:8%;">Hadir / Jml</th>
-                                <th style="border:1px solid #1e3a8a; padding:4px 2px; width:6%;">% Hadir</th>
-                                <th style="border:1px solid #1e3a8a; padding:4px 2px; width:8%;">Kebersihan<br><span style="font-size:5.5pt; font-weight:normal;">(BD/TD/RMT/PS/DW)</span></th>
-                                <th style="border:1px solid #1e3a8a; padding:4px 4px; width:22%;">Keberadaan Staf (Tidak Hadir / Urusan)</th>
-                                <th style="border:1px solid #1e3a8a; padding:4px 4px; width:24%;">Catatan Disiplin & Ulasan Guru Bertugas</th>
-                                <th style="border:1px solid #1e3a8a; padding:4px 4px; width:14%;">Guru Bertugas (Pencatat)</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            ${rowsHTML}
-                        </tbody>
-                        <tfoot>
-                            <tr style="background:#e2e8f0; font-weight:bold;">
-                                <td colspan="3" style="border:1px solid #334155; padding:4px; text-align:right;">JUMLAH / PURATA BULANAN:</td>
-                                <td style="border:1px solid #334155; padding:4px; text-align:center;">H: ${sumHadir} | TH: ${sumTakHadir}</td>
-                                <td style="border:1px solid #334155; padding:4px; text-align:center; color:#1e3a8a;">${purataPeratus}%</td>
-                                <td colspan="4" style="border:1px solid #334155; padding:4px; font-size:6.5pt; color:#334155;">
-                                    Petunjuk Kebersihan: B = Baik, M = Memuaskan, L = Lemah | Kawasan: BD (Bilik Darjah), TD (Tandas), RMT (Ruang RMT), PS (Persekitaran), DW (Dewan)
-                                </td>
-                            </tr>
-                        </tfoot>
-                    </table>
-
-                    <!-- Ruangan Pengesahan Pentadbir -->
-                    <table style="width:100%; margin-top:12px; border:none; table-layout:fixed; font-size:8pt; page-break-inside: avoid;">
-                        <tr>
-                            <td style="width:50%; border:none; text-align:left; vertical-align:top; padding-left:20px;">
-                                <p style="margin:0 0 28px 0;">Disediakan oleh,</p>
-                                <div style="border-top:1px solid #000; width:220px; padding-top:3px;">
-                                    <strong>Penyelaras Guru Bertugas Mingguan</strong><br>
-                                    <span style="font-size:7pt; color:#475569;">SK Pendidikan Khas Miri</span>
-                                </div>
-                            </td>
-                            <td style="width:50%; border:none; text-align:right; vertical-align:top; padding-right:20px;">
-                                <div style="display:inline-block; text-align:left;">
-                                    <p style="margin:0 0 28px 0;">Disahkan oleh,</p>
-                                    <div style="border-top:1px solid #000; width:240px; padding-top:3px;">
-                                        <strong>Guru Besar / Penolong Kanan</strong><br>
-                                        <span style="font-size:7pt; color:#475569;">SK Pendidikan Khas Miri</span>
-                                    </div>
-                                </div>
-                            </td>
-                        </tr>
-                    </table>
-                </div>
-            `;
-        };
-
-        // CETAKAN PINTAR
+        // CETAKAN PINTAR (SATU LAPORAN)
         window.cetakLaporan = (idx) => {
             const r = listRekod[idx]; if(!r) return;
-            const printContent = getReportHTML(r, true);
+            const printContent = getReportHTML(r, true, false);
             const printArea = document.getElementById('print-area');
             printArea.innerHTML = printContent;
             window.print();
         };
 
-        // MUAT TURUN PDF (DIOPTIMUMKAN DENGAN SKALA 1.2 UNTUK MENGELAKKAN CRASH PADA IPHONE)
+        // MUAT TURUN PDF (SATU LAPORAN - FIT TO PAGE WIDTH TANPA TERKELUAR MARGIN)
         window.muatTurunPDF = (idx) => {
             const r = listRekod[idx]; if(!r) return;
             const loader = document.getElementById('modalLoading');
             loader.classList.remove('hidden');
             loader.classList.add('flex');
 
-            const htmlContent = getReportHTML(r, false);
-            
-            // Penggunaan scale: 1.2 mengurangkan pemprosesan RAM di telefon pintar sebanyak 70%
+            // Masukkan elemen ke dalam DOM sementara di luar skrin supaya html2canvas dapat render penuh dan tidak terpapar kosong
+            const wrapper = document.createElement('div');
+            wrapper.style.position = 'fixed';
+            wrapper.style.left = '-9999px';
+            wrapper.style.top = '0';
+            wrapper.style.width = '980px';
+            wrapper.style.backgroundColor = '#ffffff';
+            wrapper.innerHTML = getReportHTML(r, false, false);
+            document.body.appendChild(wrapper);
+
             const opt = { 
-                margin: 10, 
+                margin: [8, 8, 8, 8], 
                 filename: `LAPORAN_SKPK_${r.tarikh}.pdf`, 
-                image: { type: 'jpeg', quality: 0.85 }, 
-                html2canvas: { scale: 1.2, useCORS: true, windowWidth: 1050 }, 
-                jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' }
+                image: { type: 'jpeg', quality: 0.90 }, 
+                html2canvas: { scale: 1.3, useCORS: true, width: 980, windowWidth: 980, scrollX: 0, scrollY: 0 }, 
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' },
+                pagebreak: { mode: ['css', 'legacy'] }
             };
 
-            // Beri masa memori dibersihkan sebelum menjana
             setTimeout(() => {
-                html2pdf().set(opt).from(htmlContent).save().then(() => {
+                html2pdf().set(opt).from(wrapper).save().then(() => {
+                    if (document.body.contains(wrapper)) document.body.removeChild(wrapper);
                     loader.classList.add('hidden');
                     loader.classList.remove('flex');
                 }).catch(err => { 
+                    if (document.body.contains(wrapper)) document.body.removeChild(wrapper);
                     alert("Ralat semasa menjana PDF: " + err); 
                     loader.classList.add('hidden');
                     loader.classList.remove('flex');
                 });
-            }, 100);
+            }, 150);
         };
 
-        // MUAT TURUN PDF BULANAN (FIT TO PAGE - 1 HALAMAN A4 LANDSCAPE)
+        // CETAK SEMUA LAPORAN MENGIKUT BULAN YANG DIPILIH
+        window.cetakLaporanBulanan = () => {
+            const bulan = document.getElementById('bulanPilihan').value;
+            const tahun = document.getElementById('tahunPilihan').value;
+            const prefixTarikh = `${tahun}-${bulan}`;
+
+            const rekodBulanan = listRekod
+                .filter(r => r.tarikh && r.tarikh.startsWith(prefixTarikh))
+                .sort((a, b) => a.tarikh.localeCompare(b.tarikh));
+
+            if (rekodBulanan.length === 0) {
+                alert(`Tiada rekod laporan dijumpai untuk bulan ${namaBulanMelayu[bulan]} ${tahun}.`);
+                return;
+            }
+
+            const gabunganHTML = rekodBulanan
+                .map((r, i) => getReportHTML(r, true, i < rekodBulanan.length - 1))
+                .join('');
+
+            const printArea = document.getElementById('print-area');
+            printArea.innerHTML = gabunganHTML;
+            window.print();
+        };
+
+        // MUAT TURUN SEMUA LAPORAN MENGIKUT BULAN YANG DIPILIH (PDF - FIT TO PAGE MARGIN)
         window.muatTurunPDFBulanan = () => {
             const bulan = document.getElementById('bulanPilihan').value;
             const tahun = document.getElementById('tahunPilihan').value;
             const prefixTarikh = `${tahun}-${bulan}`;
 
-            const rekodBulanan = listRekod.filter(r => r.tarikh && r.tarikh.startsWith(prefixTarikh));
+            const rekodBulanan = listRekod
+                .filter(r => r.tarikh && r.tarikh.startsWith(prefixTarikh))
+                .sort((a, b) => a.tarikh.localeCompare(b.tarikh));
 
             if (rekodBulanan.length === 0) {
                 alert(`Tiada rekod laporan dijumpai untuk bulan ${namaBulanMelayu[bulan]} ${tahun}.`);
@@ -794,53 +700,30 @@
             loader.classList.remove('hidden');
             loader.classList.add('flex');
 
-            const htmlString = getMonthlyReportHTML(rekodBulanan, bulan, tahun);
-
-            // Cipta elemen sementara di luar skrin untuk ukur dimensi sebenar bagi pengiraan Fit-To-Page
+            // Bina elemen sementara di dalam DOM (di luar viewport) supaya html2canvas dapat baca elemen sebenar (mengelakkan PDF kosong/putih)
             const wrapper = document.createElement('div');
             wrapper.style.position = 'fixed';
             wrapper.style.left = '-9999px';
             wrapper.style.top = '0';
-            wrapper.innerHTML = htmlString;
+            wrapper.style.width = '980px';
+            wrapper.style.backgroundColor = '#ffffff';
+            wrapper.innerHTML = rekodBulanan
+                .map((r, i) => getReportHTML(r, false, i < rekodBulanan.length - 1))
+                .join('');
             document.body.appendChild(wrapper);
 
-            const contentEl = wrapper.firstElementChild;
+            const opt = {
+                margin: [8, 8, 8, 8],
+                filename: `LAPORAN_BULANAN_SKPK_${namaBulanMelayu[bulan]}_${tahun}.pdf`,
+                image: { type: 'jpeg', quality: 0.88 },
+                html2canvas: { scale: 1.25, useCORS: true, width: 980, windowWidth: 980, scrollX: 0, scrollY: 0 },
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' },
+                pagebreak: { mode: ['css', 'legacy'] }
+            };
 
             setTimeout(() => {
-                // Dimensi A4 Landscape dalam mm: 297mm x 210mm. Margin: 6mm setiap sisi -> ruang boleh cetak: 285mm x 198mm
-                const a4WidthMm = 285;
-                const a4HeightMm = 198;
-
-                // Ukur nisbah pixel kandungan
-                const elWidthPx = contentEl.offsetWidth || 1060;
-                const elHeightPx = contentEl.offsetHeight || 700;
-
-                // Kira faktor skala supaya muat 100% dalam 1 muka surat (Fit to Page) tanpa terpotong ke halaman kedua
-                const pxToMmRatio = a4WidthMm / elWidthPx;
-                const projectedHeightMm = elHeightPx * pxToMmRatio;
-
-                let fitZoom = 1;
-                if (projectedHeightMm > a4HeightMm) {
-                    fitZoom = (a4HeightMm / projectedHeightMm) * 0.97; // Margin keselamatan 3%
-                }
-
-                // Laraskan lebar kontena supaya apabila diskalakan oleh html2pdf, tinggi dan lebar muat 1 muka surat A4
-                contentEl.style.transformOrigin = 'top left';
-                contentEl.style.transform = `scale(${fitZoom})`;
-                wrapper.style.width = `${elWidthPx}px`;
-                wrapper.style.height = `${Math.floor(elHeightPx * fitZoom)}px`;
-                wrapper.style.overflow = 'hidden';
-
-                const opt = {
-                    margin: [6, 6, 6, 6],
-                    filename: `LAPORAN_BULANAN_SKPK_${namaBulanMelayu[bulan]}_${tahun}.pdf`,
-                    image: { type: 'jpeg', quality: 0.90 },
-                    html2canvas: { scale: 1.5, useCORS: true, width: elWidthPx, height: Math.floor(elHeightPx * fitZoom) },
-                    jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' }
-                };
-
                 html2pdf().set(opt).from(wrapper).save().then(() => {
-                    document.body.removeChild(wrapper);
+                    if (document.body.contains(wrapper)) document.body.removeChild(wrapper);
                     loader.classList.add('hidden');
                     loader.classList.remove('flex');
                 }).catch(err => {
@@ -849,7 +732,7 @@
                     loader.classList.add('hidden');
                     loader.classList.remove('flex');
                 });
-            }, 150);
+            }, 250);
         };
 
         document.addEventListener('DOMContentLoaded', init);
