@@ -40,15 +40,10 @@
         canvas.signature-pad { width: 100%; height: 150px; border-radius: 8px; cursor: crosshair; }
         .required-star { color: #ef4444; margin-left: 2px; }
 
-        /* =========================================================
-           KOD PENTING UNTUK MENGELAKKAN CETAKAN TERGANGGU 
-           ========================================================= */
         #print-area { display: none; }
         @media print {
             body, html { background-color: white !important; margin: 0; padding: 0; }
-            /* Menyembunyikan semua butang dan antaramuka sistem semasa dicetak */
             body > *:not(#print-area) { display: none !important; }
-            /* Hanya paparkan laporan A4 sahaja */
             #print-area { display: block !important; width: 100%; }
             @page { size: landscape; margin: 10mm; }
         }
@@ -250,7 +245,6 @@
         import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, collection, addDoc, onSnapshot, deleteDoc, doc, updateDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        // Konfigurasi Firebase Cikgu
         const firebaseConfig = {
           apiKey: "AIzaSyDPO6aTZaGonzq4-xWlfpYffym4mKXQUW0",
           authDomain: "laporan-guru-bertugas-9c7fe.firebaseapp.com",
@@ -263,8 +257,6 @@
         const app = initializeApp(firebaseConfig);
         const db = getFirestore(app);
         const auth = getAuth(app);
-        
-        // KEKALKAN ID LAMA UNTUK ELAK DATA HILANG
         const appIdInternal = 'skpk-miri-report-system';
 
         const dataKelas = [
@@ -296,7 +288,6 @@
         const kawasanBersih = ["1. BILIK DARJAH", "2. TANDAS", "3. RUANG RMT", "4. PERSEKITARAN SEKOLAH", "5. DEWAN"];
         const slots = ["7.00 - 8.00 pagi", "8.00 - 9.00 pagi", "9.00 - 10.00 pagi", "10.00 - 11.00 pagi", "11.00 - 12.00 tgh", "12.00 - 1.00 tgh"];
 
-        // SENARAI JAWATAN PENTADBIR
         const rolePentadbir = {
             "AZIZ BIN TAHIR": "Guru Besar",
             "MOHAMAD ABIDIN BIN SIPEK": "Penolong Kanan Pentadbiran",
@@ -365,7 +356,6 @@
             const sPC = document.getElementById('namaPencatat'); stafGuru.sort().forEach(n => sPC.add(new Option(n, n)));
             const sPY = document.getElementById('namaPenyemak'); stafPentadbir.sort().forEach(n => sPY.add(new Option(n, n)));
             
-            // Inisialisasi Pilihan Bulan dan Tahun semasa untuk Muat Turun Bulanan
             const now = new Date();
             const currentMonth = String(now.getMonth() + 1).padStart(2, '0');
             const currentYear = now.getFullYear();
@@ -484,14 +474,12 @@
         window.batalEdit = () => { resetBorang(); };
         window.hapusRekod = async (id) => { if(confirm("Padam rekod secara kekal?")) await deleteDoc(doc(db, 'artifacts', appIdInternal, 'public', 'data', 'laporan_guru', id)); };
 
-        // ================= TEMPLAT HTML (100% TEGUH) UNTUK CETAK & PDF =================
+        // ================= TEMPLAT HTML UNTUK CETAK & PDF =================
         const getReportHTML = (r, isPrint, isMonthlyBatch = false) => {
             const attendance = JSON.parse(r.kehadiran || "[]");
             const kebersihan = JSON.parse(r.kebersihan || "[]");
             const peristiwa = JSON.parse(r.peristiwa || "[]");
             const staf = JSON.parse(r.staf || "[]");
-            
-            // JAWATAN UNTUK DISEMAK OLEH
             const jawatanPenyemak = r.penyemak ? (rolePentadbir[r.penyemak] || "") : "";
 
             let gS = 0, gT = 0, gH = 0;
@@ -501,7 +489,6 @@
                 return `<tr><td style="border:1px solid #000; padding:3px 4px; font-size:8.5pt;">${k.n}</td><td style="border:1px solid #000; padding:3px 4px; text-align:center; font-size:8.5pt;">${s}</td><td style="border:1px solid #000; padding:3px 4px; text-align:center; font-size:8.5pt;">${tak}</td><td style="border:1px solid #000; padding:3px 4px; text-align:center; font-size:8.5pt;">${h}</td><td style="border:1px solid #000; padding:3px 4px; text-align:center; font-size:8.5pt;">${p}%</td></tr>`;
             }).join('');
 
-            // Lebar 980px menjamin tiada margin terkeluar pada kertas A4 Landscape (297mm)
             const containerWidth = isPrint ? '100%' : '980px';
             const pageBreakAttr = isMonthlyBatch ? 'page-break-after: always;' : '';
 
@@ -608,53 +595,62 @@
                 </div>`;
         };
 
+        const tungguSemuaImej = (container) => {
+            const imgs = Array.from(container.querySelectorAll('img'));
+            return Promise.all(imgs.map(img => {
+                if (img.complete) return Promise.resolve();
+                return new Promise(resolve => {
+                    img.onload = resolve;
+                    img.onerror = () => { img.style.display = 'none'; resolve(); };
+                });
+            }));
+        };
+
         // CETAKAN PINTAR (SATU LAPORAN)
         window.cetakLaporan = (idx) => {
             const r = listRekod[idx]; if(!r) return;
-            const printContent = getReportHTML(r, true, false);
             const printArea = document.getElementById('print-area');
-            printArea.innerHTML = printContent;
+            printArea.innerHTML = getReportHTML(r, true, false);
             window.print();
         };
 
-        // MUAT TURUN PDF (SATU LAPORAN - FIT TO PAGE WIDTH TANPA TERKELUAR MARGIN)
-        window.muatTurunPDF = (idx) => {
+        // MUAT TURUN PDF (SATU LAPORAN)
+        window.muatTurunPDF = async (idx) => {
             const r = listRekod[idx]; if(!r) return;
             const loader = document.getElementById('modalLoading');
             loader.classList.remove('hidden');
             loader.classList.add('flex');
 
-            // Masukkan elemen ke dalam DOM sementara di luar skrin supaya html2canvas dapat render penuh dan tidak terpapar kosong
             const wrapper = document.createElement('div');
             wrapper.style.position = 'fixed';
-            wrapper.style.left = '-9999px';
+            wrapper.style.left = '0';
             wrapper.style.top = '0';
             wrapper.style.width = '980px';
+            wrapper.style.zIndex = '90';
             wrapper.style.backgroundColor = '#ffffff';
             wrapper.innerHTML = getReportHTML(r, false, false);
             document.body.appendChild(wrapper);
 
+            await tungguSemuaImej(wrapper);
+
             const opt = { 
                 margin: [8, 8, 8, 8], 
                 filename: `LAPORAN_SKPK_${r.tarikh}.pdf`, 
-                image: { type: 'jpeg', quality: 0.90 }, 
-                html2canvas: { scale: 1.3, useCORS: true, width: 980, windowWidth: 980, scrollX: 0, scrollY: 0 }, 
+                image: { type: 'jpeg', quality: 0.92 }, 
+                html2canvas: { scale: 1.5, width: 980, windowWidth: 980, scrollX: 0, scrollY: 0, backgroundColor: '#ffffff' }, 
                 jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' },
                 pagebreak: { mode: ['css', 'legacy'] }
             };
 
-            setTimeout(() => {
-                html2pdf().set(opt).from(wrapper).save().then(() => {
-                    if (document.body.contains(wrapper)) document.body.removeChild(wrapper);
-                    loader.classList.add('hidden');
-                    loader.classList.remove('flex');
-                }).catch(err => { 
-                    if (document.body.contains(wrapper)) document.body.removeChild(wrapper);
-                    alert("Ralat semasa menjana PDF: " + err); 
-                    loader.classList.add('hidden');
-                    loader.classList.remove('flex');
-                });
-            }, 150);
+            try {
+                await html2pdf().set(opt).from(wrapper).save();
+            } catch (err) {
+                alert("Ralat semasa menjana PDF: " + err.message);
+            } finally {
+                if (document.body.contains(wrapper)) document.body.removeChild(wrapper);
+                loader.classList.add('hidden');
+                loader.classList.remove('flex');
+            }
         };
 
         // CETAK SEMUA LAPORAN MENGIKUT BULAN YANG DIPILIH
@@ -672,17 +668,15 @@
                 return;
             }
 
-            const gabunganHTML = rekodBulanan
+            const printArea = document.getElementById('print-area');
+            printArea.innerHTML = rekodBulanan
                 .map((r, i) => getReportHTML(r, true, i < rekodBulanan.length - 1))
                 .join('');
-
-            const printArea = document.getElementById('print-area');
-            printArea.innerHTML = gabunganHTML;
             window.print();
         };
 
-        // MUAT TURUN SEMUA LAPORAN MENGIKUT BULAN YANG DIPILIH (PDF - FIT TO PAGE MARGIN)
-        window.muatTurunPDFBulanan = () => {
+        // MUAT TURUN SEMUA LAPORAN MENGIKUT BULAN YANG DIPILIH (HALAMAN DEMI HALAMAN)
+        window.muatTurunPDFBulanan = async () => {
             const bulan = document.getElementById('bulanPilihan').value;
             const tahun = document.getElementById('tahunPilihan').value;
             const prefixTarikh = `${tahun}-${bulan}`;
@@ -700,39 +694,77 @@
             loader.classList.remove('hidden');
             loader.classList.add('flex');
 
-            // Bina elemen sementara di dalam DOM (di luar viewport) supaya html2canvas dapat baca elemen sebenar (mengelakkan PDF kosong/putih)
             const wrapper = document.createElement('div');
             wrapper.style.position = 'fixed';
-            wrapper.style.left = '-9999px';
+            wrapper.style.left = '0';
             wrapper.style.top = '0';
             wrapper.style.width = '980px';
+            wrapper.style.zIndex = '90';
             wrapper.style.backgroundColor = '#ffffff';
-            wrapper.innerHTML = rekodBulanan
-                .map((r, i) => getReportHTML(r, false, i < rekodBulanan.length - 1))
-                .join('');
             document.body.appendChild(wrapper);
 
-            const opt = {
-                margin: [8, 8, 8, 8],
-                filename: `LAPORAN_BULANAN_SKPK_${namaBulanMelayu[bulan]}_${tahun}.pdf`,
-                image: { type: 'jpeg', quality: 0.88 },
-                html2canvas: { scale: 1.25, useCORS: true, width: 980, windowWidth: 980, scrollX: 0, scrollY: 0 },
-                jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' },
-                pagebreak: { mode: ['css', 'legacy'] }
-            };
+            try {
+                let mainPdf = null;
 
-            setTimeout(() => {
-                html2pdf().set(opt).from(wrapper).save().then(() => {
-                    if (document.body.contains(wrapper)) document.body.removeChild(wrapper);
-                    loader.classList.add('hidden');
-                    loader.classList.remove('flex');
-                }).catch(err => {
-                    if (document.body.contains(wrapper)) document.body.removeChild(wrapper);
-                    alert("Ralat semasa menjana PDF Bulanan: " + err);
-                    loader.classList.add('hidden');
-                    loader.classList.remove('flex');
-                });
-            }, 250);
+                for (let i = 0; i < rekodBulanan.length; i++) {
+                    wrapper.innerHTML = getReportHTML(rekodBulanan[i], false, false);
+                    await tungguSemuaImej(wrapper);
+
+                    const opt = {
+                        margin: [8, 8, 8, 8],
+                        image: { type: 'jpeg', quality: 0.90 },
+                        html2canvas: { scale: 1.4, width: 980, windowWidth: 980, scrollX: 0, scrollY: 0, backgroundColor: '#ffffff' },
+                        jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' },
+                        pagebreak: { mode: ['css', 'legacy'] }
+                    };
+
+                    if (i === 0) {
+                        mainPdf = await html2pdf().set(opt).from(wrapper).toPdf().get('pdf');
+                    } else {
+                        // Tangkap setiap muka surat bagi laporan seterusnya secara berasingan
+                        const pages = wrapper.firstElementChild.children;
+                        // Bahagikan kepada Halaman 1 (Maklumat & Kehadiran) dan Halaman 2 (Peristiwa & Tandatangan)
+                        const page1Wrap = document.createElement('div');
+                        page1Wrap.style.width = '980px';
+                        page1Wrap.style.backgroundColor = '#ffffff';
+                        page1Wrap.style.padding = '10px 12px';
+                        page1Wrap.appendChild(pages[0].cloneNode(true));
+                        page1Wrap.appendChild(pages[1].cloneNode(true));
+                        page1Wrap.appendChild(pages[2].cloneNode(true));
+
+                        const page2Wrap = document.createElement('div');
+                        page2Wrap.style.width = '980px';
+                        page2Wrap.style.backgroundColor = '#ffffff';
+                        page2Wrap.style.padding = '10px 12px';
+                        page2Wrap.appendChild(pages[4].cloneNode(true));
+                        page2Wrap.appendChild(pages[5].cloneNode(true));
+                        page2Wrap.appendChild(pages[6].cloneNode(true));
+                        page2Wrap.appendChild(pages[7].cloneNode(true));
+                        page2Wrap.appendChild(pages[8].cloneNode(true));
+
+                        for (const pWrap of [page1Wrap, page2Wrap]) {
+                            wrapper.innerHTML = '';
+                            wrapper.appendChild(pWrap);
+                            await tungguSemuaImej(wrapper);
+                            const imgData = await html2pdf().set(opt).from(wrapper).outputImg('datauristring');
+                            mainPdf.addPage('a4', 'landscape');
+                            const pageWidth = mainPdf.internal.pageSize.getWidth();
+                            const pageHeight = mainPdf.internal.pageSize.getHeight();
+                            mainPdf.addImage(imgData, 'JPEG', 8, 8, pageWidth - 16, pageHeight - 16);
+                        }
+                    }
+                }
+
+                if (mainPdf) {
+                    mainPdf.save(`LAPORAN_BULANAN_SKPK_${namaBulanMelayu[bulan]}_${tahun}.pdf`);
+                }
+            } catch (err) {
+                alert("Ralat semasa menjana PDF Bulanan: " + err.message);
+            } finally {
+                if (document.body.contains(wrapper)) document.body.removeChild(wrapper);
+                loader.classList.add('hidden');
+                loader.classList.remove('flex');
+            }
         };
 
         document.addEventListener('DOMContentLoaded', init);
