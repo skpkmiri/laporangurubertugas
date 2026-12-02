@@ -39,7 +39,7 @@
         .required-star { color: #ef4444; margin-left: 2px; }
 
         /* =========================================================
-           KOD CETAKAN: KEKALKAN WARNA, TANDATANGAN & ORIENTASI
+           KOD CETAKAN: AUTO LANDSCAPE (BOLEH DIUBAH MANUAL KE POTRAIT)
            ========================================================= */
         #print-area { display: none; }
         @media print {
@@ -48,9 +48,10 @@
                 print-color-adjust: exact !important;
                 color-adjust: exact !important;
             }
-            body, html { background-color: white !important; margin: 0; padding: 0; }
+            body, html { background-color: white !important; margin: 0; padding: 0; width: 100% !important; }
             body > *:not(#print-area) { display: none !important; }
-            #print-area { display: block !important; width: 100%; }
+            #print-area { display: block !important; width: 100% !important; max-width: 100% !important; box-sizing: border-box !important; }
+            #print-area > div { width: 100% !important; max-width: 100% !important; box-sizing: border-box !important; }
             @page { size: landscape; margin: 8mm; }
         }
     </style>
@@ -322,7 +323,6 @@
         function setupSign(id) {
             const canvas = document.getElementById(id);
             const ctx = canvas.getContext('2d');
-            // Gunakan latar telus (transparent) supaya imej tandatangan sentiasa jelas apabila disimpan & dicetak
             ctx.clearRect(0, 0, canvas.width, canvas.height);
             pads[id] = { canvas, ctx, isSigned: false };
             let draw = false;
@@ -340,7 +340,6 @@
             canvas.addEventListener('touchend', () => draw = false);
         }
 
-        // Semak jika kanvas tandatangan benar-benar mempunyai dakwat (piksel bukan telus/putih)
         function hasCanvasInk(canvas) {
             const ctx = canvas.getContext('2d');
             const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
@@ -529,7 +528,7 @@
         window.batalEdit = () => { resetBorang(); };
         window.hapusRekod = async (id) => { if(confirm("Padam rekod secara kekal?")) await deleteDoc(doc(db, 'artifacts', appIdInternal, 'public', 'data', 'laporan_guru', id)); };
 
-        // ================= TEMPLAT HTML CETAKAN (KEKAL WARNA & TANDATANGAN) =================
+        // ================= TEMPLAT HTML CETAKAN (RESPONSIF AUTO LANDSCAPE / POTRAIT) =================
         const getReportHTML = (r, isMonthlyBatch = false) => {
             const attendance = JSON.parse(r.kehadiran || "[]");
             const kebersihan = JSON.parse(r.kebersihan || "[]");
@@ -537,7 +536,6 @@
             const staf = JSON.parse(r.staf || "[]");
             const jawatanPenyemak = r.penyemak ? (rolePentadbir[r.penyemak] || "") : "";
 
-            // Ambil tanda tangan pelapor & penyemak dari rekod tersimpan (sokong medan sign1 & tandatanganPelapor)
             const signPelaporSrc = r.sign1 || r.tandatanganPelapor || "";
             const signPenyemakSrc = r.sign2 || r.tandatanganPenyemak || "";
 
@@ -551,105 +549,105 @@
             const pageBreakAttr = isMonthlyBatch ? 'page-break-after: always;' : '';
 
             return `
-                <div style="width: 100%; padding: 12px; font-family: Arial, sans-serif; background: #fff; color: #000; line-height: 1.4; margin: 0 auto; box-sizing: border-box; ${pageBreakAttr}">
-                    <div style="text-align:center; border-bottom: 2px solid #1e3a8a; padding-bottom: 10px; margin-bottom: 15px;">
+                <div style="width: 100%; max-width: 100%; padding: 10px 12px; font-family: Arial, sans-serif; background: #fff; color: #000; line-height: 1.35; margin: 0 auto; box-sizing: border-box; ${pageBreakAttr}">
+                    <div style="text-align:center; border-bottom: 2px solid #1e3a8a; padding-bottom: 8px; margin-bottom: 12px;">
                         <table style="width:100%; border:none;">
                             <tr>
-                                <td style="width:80px; text-align:left; border:none;"><img src="logo.png" style="height: 60px;" onerror="this.style.display='none'"/></td>
+                                <td style="width:70px; text-align:left; border:none;"><img src="logo.png" style="height: 55px;" onerror="this.style.display='none'"/></td>
                                 <td style="text-align:center; border:none; vertical-align:middle;">
-                                    <h2 style="margin:0; font-size: 16pt; color: #1e3a8a; -webkit-print-color-adjust:exact; print-color-adjust:exact;">LAPORAN HARIAN GURU BERTUGAS</h2>
-                                    <h3 style="margin:0; font-size: 12pt;">SK PENDIDIKAN KHAS MIRI</h3>
+                                    <h2 style="margin:0; font-size: 15pt; color: #1e3a8a; -webkit-print-color-adjust:exact; print-color-adjust:exact;">LAPORAN HARIAN GURU BERTUGAS</h2>
+                                    <h3 style="margin:0; font-size: 11pt;">SK PENDIDIKAN KHAS MIRI</h3>
                                 </td>
-                                <td style="width:80px; border:none;"></td>
+                                <td style="width:70px; border:none;"></td>
                             </tr>
                         </table>
                     </div>
 
-                    <table style="width:100%; border-collapse: collapse; margin-bottom: 15px; table-layout: fixed;">
+                    <table style="width:100%; border-collapse: collapse; margin-bottom: 12px; table-layout: fixed;">
                         <tr>
-                            <td style="border:1px solid #000; padding:6px; font-weight:bold; background:#f3f4f6; width:15%; font-size:10pt; -webkit-print-color-adjust:exact; print-color-adjust:exact;">Tarikh</td>
-                            <td style="border:1px solid #000; padding:6px; width:35%; font-size:10pt;">${r.tarikh}</td>
-                            <td style="border:1px solid #000; padding:6px; font-weight:bold; background:#f3f4f6; width:15%; font-size:10pt; -webkit-print-color-adjust:exact; print-color-adjust:exact;">Hari</td>
-                            <td style="border:1px solid #000; padding:6px; width:35%; font-size:10pt;">${r.hari}</td>
+                            <td style="border:1px solid #000; padding:5px; font-weight:bold; background:#f3f4f6; width:16%; font-size:9.5pt; -webkit-print-color-adjust:exact; print-color-adjust:exact;">Tarikh</td>
+                            <td style="border:1px solid #000; padding:5px; width:34%; font-size:9.5pt;">${r.tarikh}</td>
+                            <td style="border:1px solid #000; padding:5px; font-weight:bold; background:#f3f4f6; width:16%; font-size:9.5pt; -webkit-print-color-adjust:exact; print-color-adjust:exact;">Hari</td>
+                            <td style="border:1px solid #000; padding:5px; width:34%; font-size:9.5pt;">${r.hari}</td>
                         </tr>
                         <tr>
-                            <td style="border:1px solid #000; padding:6px; font-weight:bold; background:#f3f4f6; font-size:10pt; -webkit-print-color-adjust:exact; print-color-adjust:exact;">Kumpulan</td>
-                            <td style="border:1px solid #000; padding:6px; font-size:10pt;">${r.kumpulan}</td>
-                            <td style="border:1px solid #000; padding:6px; font-weight:bold; background:#f3f4f6; font-size:10pt; -webkit-print-color-adjust:exact; print-color-adjust:exact;">Minggu</td>
-                            <td style="border:1px solid #000; padding:6px; font-size:10pt;">Minggu ${r.minggu}</td>
+                            <td style="border:1px solid #000; padding:5px; font-weight:bold; background:#f3f4f6; font-size:9.5pt; -webkit-print-color-adjust:exact; print-color-adjust:exact;">Kumpulan</td>
+                            <td style="border:1px solid #000; padding:5px; font-size:9.5pt;">${r.kumpulan}</td>
+                            <td style="border:1px solid #000; padding:5px; font-weight:bold; background:#f3f4f6; font-size:9.5pt; -webkit-print-color-adjust:exact; print-color-adjust:exact;">Minggu</td>
+                            <td style="border:1px solid #000; padding:5px; font-size:9.5pt;">Minggu ${r.minggu}</td>
                         </tr>
                     </table>
 
                     <table style="width: 100%; border: none; border-collapse: collapse; margin-bottom: 10px; table-layout: fixed;">
                         <tr>
-                            <td style="width: 55%; border: none; vertical-align: top; padding-right: 15px;">
-                                <div style="background:#1e3a8a; color:#fff; padding:6px; margin:0 0 8px 0; font-size: 10pt; font-weight:bold; text-align: center; -webkit-print-color-adjust:exact; print-color-adjust:exact;">DATA KEHADIRAN MURID</div>
+                            <td style="width: 55%; border: none; vertical-align: top; padding-right: 10px;">
+                                <div style="background:#1e3a8a; color:#fff; padding:5px; margin:0 0 6px 0; font-size: 9.5pt; font-weight:bold; text-align: center; -webkit-print-color-adjust:exact; print-color-adjust:exact;">DATA KEHADIRAN MURID</div>
                                 <table style="width:100%; border-collapse: collapse; table-layout: fixed;">
                                     <thead><tr style="background:#f3f4f6; -webkit-print-color-adjust:exact; print-color-adjust:exact;">
-                                        <th style="border:1px solid #000; padding:5px; text-align:left; font-size:9pt; width:36%;">Kelas</th>
-                                        <th style="border:1px solid #000; padding:5px; font-size:9pt; width:16%;">Jumlah</th>
-                                        <th style="border:1px solid #000; padding:5px; font-size:9pt; width:16%;">T.Hadir</th>
-                                        <th style="border:1px solid #000; padding:5px; font-size:9pt; width:16%;">Hadir</th>
-                                        <th style="border:1px solid #000; padding:5px; font-size:9pt; width:16%;">%</th>
+                                        <th style="border:1px solid #000; padding:4px; text-align:left; font-size:8.5pt; width:36%;">Kelas</th>
+                                        <th style="border:1px solid #000; padding:4px; font-size:8.5pt; width:16%;">Jumlah</th>
+                                        <th style="border:1px solid #000; padding:4px; font-size:8.5pt; width:16%;">T.Hadir</th>
+                                        <th style="border:1px solid #000; padding:4px; font-size:8.5pt; width:16%;">Hadir</th>
+                                        <th style="border:1px solid #000; padding:4px; font-size:8.5pt; width:16%;">%</th>
                                     </tr></thead>
                                     <tbody>${tableRows}</tbody>
                                     <tr style="font-weight:bold; background:#e5e7eb; -webkit-print-color-adjust:exact; print-color-adjust:exact;">
-                                        <td style="border:1px solid #000; padding:5px; text-align:left; font-size:9pt;">JUMLAH</td>
-                                        <td style="border:1px solid #000; padding:5px; text-align:center; font-size:9pt;">${gS}</td>
-                                        <td style="border:1px solid #000; padding:5px; text-align:center; font-size:9pt;">${gT}</td>
-                                        <td style="border:1px solid #000; padding:5px; text-align:center; font-size:9pt;">${gH}</td>
-                                        <td style="border:1px solid #000; padding:5px; text-align:center; font-size:9pt;">${gS===0?0:Math.round((gH/gS)*100)}%</td>
+                                        <td style="border:1px solid #000; padding:4px; text-align:left; font-size:8.5pt;">JUMLAH</td>
+                                        <td style="border:1px solid #000; padding:4px; text-align:center; font-size:8.5pt;">${gS}</td>
+                                        <td style="border:1px solid #000; padding:4px; text-align:center; font-size:8.5pt;">${gT}</td>
+                                        <td style="border:1px solid #000; padding:4px; text-align:center; font-size:8.5pt;">${gH}</td>
+                                        <td style="border:1px solid #000; padding:4px; text-align:center; font-size:8.5pt;">${gS===0?0:Math.round((gH/gS)*100)}%</td>
                                     </tr>
                                 </table>
                             </td>
-                            <td style="width: 45%; border: none; vertical-align: top; padding-left: 15px;">
-                                <div style="background:#1e3a8a; color:#fff; padding:6px; margin:0 0 8px 0; font-size: 10pt; font-weight:bold; text-align: center; -webkit-print-color-adjust:exact; print-color-adjust:exact;">KEBERSIHAN KAWASAN SEKOLAH</div>
-                                <table style="width:100%; border-collapse: collapse; margin-bottom: 15px; table-layout: fixed;">
-                                    ${kawasanBersih.map((kw, i) => `<tr><td style="border:1px solid #000; padding:5px; width:65%; font-weight:bold; background:#f9fafb; font-size:9pt; -webkit-print-color-adjust:exact; print-color-adjust:exact;">${kw}</td><td style="border:1px solid #000; padding:5px; font-size:9pt; text-align:center;">${kebersihan[i]}</td></tr>`).join('')}
+                            <td style="width: 45%; border: none; vertical-align: top; padding-left: 10px;">
+                                <div style="background:#1e3a8a; color:#fff; padding:5px; margin:0 0 6px 0; font-size: 9.5pt; font-weight:bold; text-align: center; -webkit-print-color-adjust:exact; print-color-adjust:exact;">KEBERSIHAN KAWASAN SEKOLAH</div>
+                                <table style="width:100%; border-collapse: collapse; margin-bottom: 12px; table-layout: fixed;">
+                                    ${kawasanBersih.map((kw, i) => `<tr><td style="border:1px solid #000; padding:4px; width:65%; font-weight:bold; background:#f9fafb; font-size:8.5pt; -webkit-print-color-adjust:exact; print-color-adjust:exact;">${kw}</td><td style="border:1px solid #000; padding:4px; font-size:8.5pt; text-align:center;">${kebersihan[i]}</td></tr>`).join('')}
                                 </table>
-                                <div style="border: 1px solid #000; padding:8px; background:#f9fafb; min-height:60px; margin-bottom: 15px; font-size:9pt; word-wrap: break-word; -webkit-print-color-adjust:exact; print-color-adjust:exact;">
+                                <div style="border: 1px solid #000; padding:7px; background:#f9fafb; min-height:55px; margin-bottom: 12px; font-size:8.5pt; word-wrap: break-word; overflow-wrap: break-word; -webkit-print-color-adjust:exact; print-color-adjust:exact;">
                                     <strong>Catatan Disiplin:</strong><br>${r.disiplin || 'Terkawal.'}
                                 </div>
-                                <div style="background:#1e3a8a; color:#fff; padding:6px; margin:0 0 8px 0; font-size: 10pt; font-weight:bold; text-align: center; -webkit-print-color-adjust:exact; print-color-adjust:exact;">STAF TIDAK HADIR</div>
-                                <div style="border: 1px solid #000; padding:8px; min-height:80px; font-size:9pt;">
+                                <div style="background:#1e3a8a; color:#fff; padding:5px; margin:0 0 6px 0; font-size: 9.5pt; font-weight:bold; text-align: center; -webkit-print-color-adjust:exact; print-color-adjust:exact;">STAF TIDAK HADIR</div>
+                                <div style="border: 1px solid #000; padding:7px; min-height:70px; font-size:8.5pt; word-wrap: break-word; overflow-wrap: break-word;">
                                     <ul style="margin:0; padding-left:15px;">
-                                        ${staf.length > 0 ? staf.map(s => `<li style="margin-bottom:3px;">${s.n} (${s.s})</li>`).join('') : '<li>Tiada staf tidak hadir.</li>'}
+                                        ${staf.length > 0 ? staf.map(s => `<li style="margin-bottom:2px;">${s.n} (${s.s})</li>`).join('') : '<li>Tiada staf tidak hadir.</li>'}
                                     </ul>
                                 </div>
                             </td>
                         </tr>
                     </table>
 
-                    <div style="page-break-before: always; margin-top: 30px;"></div>
+                    <div style="page-break-before: always; margin-top: 20px;"></div>
 
-                    <div style="background:#1e3a8a; color:#fff; padding:6px; margin:15px 0 8px 0; font-size: 10pt; font-weight:bold; -webkit-print-color-adjust:exact; print-color-adjust:exact;">CATATAN PERISTIWA SEMASA</div>
+                    <div style="background:#1e3a8a; color:#fff; padding:5px; margin:10px 0 6px 0; font-size: 9.5pt; font-weight:bold; -webkit-print-color-adjust:exact; print-color-adjust:exact;">CATATAN PERISTIWA SEMASA</div>
                     <table style="width:100%; border-collapse: collapse; table-layout: fixed;">
-                        ${peristiwa.map((txt, i) => `<tr><td style="border:1px solid #000; padding:8px; width:22%; font-weight:bold; background:#f3f4f6; font-size:9pt; vertical-align:top; -webkit-print-color-adjust:exact; print-color-adjust:exact;">${slots[i]}</td><td style="border:1px solid #000; padding:8px; white-space:pre-wrap; font-size:9pt; vertical-align:top; word-wrap: break-word;">${txt || '-'}</td></tr>`).join('')}
+                        ${peristiwa.map((txt, i) => `<tr><td style="border:1px solid #000; padding:6px; width:24%; font-weight:bold; background:#f3f4f6; font-size:8.5pt; vertical-align:top; -webkit-print-color-adjust:exact; print-color-adjust:exact;">${slots[i]}</td><td style="border:1px solid #000; padding:6px; white-space:pre-wrap; font-size:8.5pt; vertical-align:top; word-wrap: break-word; overflow-wrap: break-word;">${txt || '-'}</td></tr>`).join('')}
                     </table>
 
-                    <div style="background:#1e3a8a; color:#fff; padding:6px; margin:15px 0 8px 0; font-size: 10pt; font-weight:bold; -webkit-print-color-adjust:exact; print-color-adjust:exact;">ULASAN / REFLEKSI GURU BERTUGAS</div>
-                    <div style="border: 1px solid #000; padding:12px; min-height:60px; white-space: pre-wrap; font-size: 9pt; background: #fafafa; word-wrap: break-word; -webkit-print-color-adjust:exact; print-color-adjust:exact;">${r.ulasan || 'Tiada ulasan tambahan.'}</div>
+                    <div style="background:#1e3a8a; color:#fff; padding:5px; margin:12px 0 6px 0; font-size: 9.5pt; font-weight:bold; -webkit-print-color-adjust:exact; print-color-adjust:exact;">ULASAN / REFLEKSI GURU BERTUGAS</div>
+                    <div style="border: 1px solid #000; padding:10px; min-height:55px; white-space: pre-wrap; font-size: 8.5pt; background: #fafafa; word-wrap: break-word; overflow-wrap: break-word; -webkit-print-color-adjust:exact; print-color-adjust:exact;">${r.ulasan || 'Tiada ulasan tambahan.'}</div>
 
-                    <table style="width:100%; margin-top:40px; border: none; text-align: center; table-layout: fixed;">
+                    <table style="width:100%; margin-top:30px; border: none; text-align: center; table-layout: fixed;">
                         <tr>
                             <td style="width:50%; border: none; vertical-align:bottom;">
-                                <p style="margin:0 0 10px 0; font-size: 10pt; font-weight: bold;">Disediakan Oleh:</p>
-                                <div style="height:75px; display:flex; align-items:center; justify-content:center;">
-                                    ${signPelaporSrc ? `<img src="${signPelaporSrc}" alt="Tandatangan Pelapor" style="max-height:70px; max-width:220px; display:block; margin:0 auto;"/>` : ''}
+                                <p style="margin:0 0 8px 0; font-size: 9.5pt; font-weight: bold;">Disediakan Oleh:</p>
+                                <div style="height:72px; display:flex; align-items:center; justify-content:center;">
+                                    ${signPelaporSrc ? `<img src="${signPelaporSrc}" alt="Tandatangan Pelapor" style="max-height:68px; max-width:90%; display:block; margin:0 auto;"/>` : ''}
                                 </div>
-                                <div style="border-top: 1px solid #000; width: 70%; margin: 5px auto 0 auto; padding-top: 5px;">
-                                    <strong style="font-size: 10pt;">${r.pencatat}</strong><br>
-                                    <span style="font-size: 9pt; color: #444;">Guru Bertugas Mingguan</span>
+                                <div style="border-top: 1px solid #000; width: 75%; margin: 5px auto 0 auto; padding-top: 4px;">
+                                    <strong style="font-size: 9.5pt;">${r.pencatat}</strong><br>
+                                    <span style="font-size: 8.5pt; color: #444;">Guru Bertugas Mingguan</span>
                                 </div>
                             </td>
                             <td style="width:50%; border: none; vertical-align:bottom;">
-                                <p style="margin:0 0 10px 0; font-size: 10pt; font-weight: bold;">Disemak Oleh:</p>
-                                <div style="height:75px; display:flex; align-items:center; justify-content:center;">
-                                    ${signPenyemakSrc ? `<img src="${signPenyemakSrc}" alt="Tandatangan Penyemak" style="max-height:70px; max-width:220px; display:block; margin:0 auto;"/>` : ''}
+                                <p style="margin:0 0 8px 0; font-size: 9.5pt; font-weight: bold;">Disemak Oleh:</p>
+                                <div style="height:72px; display:flex; align-items:center; justify-content:center;">
+                                    ${signPenyemakSrc ? `<img src="${signPenyemakSrc}" alt="Tandatangan Penyemak" style="max-height:68px; max-width:90%; display:block; margin:0 auto;"/>` : ''}
                                 </div>
-                                <div style="border-top: 1px solid #000; width: 70%; margin: 5px auto 0 auto; padding-top: 5px;">
-                                    <strong style="font-size: 10pt;">${r.penyemak || '<span style="color:#fff;">_</span>'}</strong><br>
-                                    <span style="font-size: 9pt; color: #444;">${jawatanPenyemak || '<span style="color:#fff;">_</span>'}</span>
+                                <div style="border-top: 1px solid #000; width: 75%; margin: 5px auto 0 auto; padding-top: 4px;">
+                                    <strong style="font-size: 9.5pt;">${r.penyemak || '<span style="color:#fff;">_</span>'}</strong><br>
+                                    <span style="font-size: 8.5pt; color: #444;">${jawatanPenyemak || '<span style="color:#fff;">_</span>'}</span>
                                 </div>
                             </td>
                         </tr>
@@ -657,7 +655,6 @@
                 </div>`;
         };
 
-        // Fungsi pembantu: pastikan semua imej (logo & tandatangan base64) selesai dimuatkan sebelum window.print()
         const waitForPrintImages = (container) => {
             const images = Array.from(container.querySelectorAll('img'));
             return Promise.all(images.map(img => {
@@ -669,7 +666,7 @@
             }));
         };
 
-        // CETAK SATU LAPORAN (BOLEH SAVE AS PDF DI KOMPUTER)
+        // CETAK SATU LAPORAN (AUTO LANDSCAPE, BOLEH TUKAR MANUAL KE POTRAIT)
         window.cetakLaporan = async (idx) => {
             const r = listRekod[idx]; if(!r) return;
             const originalTitle = document.title;
@@ -683,7 +680,7 @@
             }, 100);
         };
 
-        // CETAK SEMUA LAPORAN MENGIKUT BULAN YANG DIPILIH (BOLEH SAVE AS PDF DI KOMPUTER)
+        // CETAK SEMUA LAPORAN MENGIKUT BULAN YANG DIPILIH (AUTO LANDSCAPE, BOLEH TUKAR MANUAL KE POTRAIT)
         window.cetakLaporanBulanan = async () => {
             const bulan = document.getElementById('bulanPilihan').value;
             const tahun = document.getElementById('tahunPilihan').value;
