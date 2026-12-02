@@ -7,8 +7,6 @@
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-    <!-- Library html2pdf.js -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <script>
         tailwind.config = {
             theme: {
@@ -40,12 +38,20 @@
         canvas.signature-pad { width: 100%; height: 150px; border-radius: 8px; cursor: crosshair; }
         .required-star { color: #ef4444; margin-left: 2px; }
 
+        /* =========================================================
+           KOD CETAKAN: KEKALKAN WARNA, TANDATANGAN & ORIENTASI
+           ========================================================= */
         #print-area { display: none; }
         @media print {
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+                color-adjust: exact !important;
+            }
             body, html { background-color: white !important; margin: 0; padding: 0; }
             body > *:not(#print-area) { display: none !important; }
             #print-area { display: block !important; width: 100%; }
-            @page { size: landscape; margin: 10mm; }
+            @page { size: landscape; margin: 8mm; }
         }
     </style>
 </head>
@@ -170,12 +176,12 @@
             <div class="flex flex-col gap-4 mb-6">
                 <h2 class="text-xl font-bold text-primary"><i class="fas fa-folder-open mr-2"></i> Rekod Laporan</h2>
                 
-                <!-- KOTAK MUAT TURUN & CETAK LAPORAN BULANAN -->
+                <!-- KOTAK CETAK & MUAT TURUN LAPORAN BULANAN -->
                 <div class="bg-gradient-to-r from-blue-900 to-blue-700 text-white p-4 rounded-xl shadow-md">
                     <h3 class="text-sm font-bold mb-2 flex items-center gap-2">
-                        <i class="fas fa-calendar-check text-yellow-300"></i> Muat Turun & Cetak Laporan Bulanan
+                        <i class="fas fa-calendar-alt text-yellow-300"></i> Cetak & Muat Turun Laporan Bulanan
                     </h3>
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                         <select id="bulanPilihan" class="p-2 rounded-lg text-gray-800 text-xs font-semibold border-0 focus:ring-2 focus:ring-yellow-400">
                             <option value="01">Januari</option>
                             <option value="02">Februari</option>
@@ -191,11 +197,8 @@
                             <option value="12">Disember</option>
                         </select>
                         <select id="tahunPilihan" class="p-2 rounded-lg text-gray-800 text-xs font-semibold border-0 focus:ring-2 focus:ring-yellow-400"></select>
-                        <button type="button" onclick="window.cetakLaporanBulanan()" class="bg-white hover:bg-blue-50 text-blue-900 font-bold py-2 px-3 rounded-lg text-xs shadow transition flex items-center justify-center gap-1">
-                            <i class="fas fa-print"></i> Cetak Semua
-                        </button>
-                        <button type="button" onclick="window.muatTurunPDFBulanan()" class="bg-yellow-400 hover:bg-yellow-300 text-blue-950 font-bold py-2 px-3 rounded-lg text-xs shadow transition flex items-center justify-center gap-1">
-                            <i class="fas fa-file-pdf"></i> PDF Bulanan
+                        <button type="button" onclick="window.cetakLaporanBulanan()" class="bg-yellow-400 hover:bg-yellow-300 text-blue-950 font-bold py-2 px-3 rounded-lg text-xs shadow transition flex items-center justify-center gap-1">
+                            <i class="fas fa-print"></i> Cetak Laporan Bulanan
                         </button>
                     </div>
                 </div>
@@ -236,7 +239,7 @@
         </div>
     </div>
 
-    <!-- Ruangan Tersembunyi Khas Untuk Fungsi Cetakan Terus -->
+    <!-- Ruangan Khas Cetakan -->
     <div id="print-area"></div>
 
     <!-- Firebase SDK Modules -->
@@ -319,7 +322,8 @@
         function setupSign(id) {
             const canvas = document.getElementById(id);
             const ctx = canvas.getContext('2d');
-            ctx.fillStyle = "#fff"; ctx.fillRect(0,0,600,300);
+            // Gunakan latar telus (transparent) supaya imej tandatangan sentiasa jelas apabila disimpan & dicetak
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
             pads[id] = { canvas, ctx, isSigned: false };
             let draw = false;
             const getP = (e) => {
@@ -329,14 +333,30 @@
                 return { x: (cx-r.left)*(600/r.width), y: (cy-r.top)*(300/r.height) };
             };
             canvas.addEventListener('mousedown', (e) => { draw = true; pads[id].isSigned = true; const p = getP(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); });
-            canvas.addEventListener('mousemove', (e) => { if(!draw) return; const p = getP(e); ctx.lineTo(p.x, p.y); ctx.strokeStyle = '#000'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.stroke(); });
+            canvas.addEventListener('mousemove', (e) => { if(!draw) return; const p = getP(e); ctx.lineTo(p.x, p.y); ctx.strokeStyle = '#000000'; ctx.lineWidth = 4.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke(); });
             canvas.addEventListener('mouseup', () => draw = false);
             canvas.addEventListener('touchstart', (e) => { e.preventDefault(); draw = true; pads[id].isSigned = true; const p = getP(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); }, {passive:false});
-            canvas.addEventListener('touchmove', (e) => { if(!draw) return; e.preventDefault(); const p = getP(e); ctx.lineTo(p.x, p.y); ctx.strokeStyle = '#000'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.stroke(); }, {passive:false});
+            canvas.addEventListener('touchmove', (e) => { if(!draw) return; e.preventDefault(); const p = getP(e); ctx.lineTo(p.x, p.y); ctx.strokeStyle = '#000000'; ctx.lineWidth = 4.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke(); }, {passive:false});
             canvas.addEventListener('touchend', () => draw = false);
         }
 
-        window.clearSignature = (id) => { pads[id].ctx.fillStyle = "#fff"; pads[id].ctx.fillRect(0,0,600,300); pads[id].isSigned = false; };
+        // Semak jika kanvas tandatangan benar-benar mempunyai dakwat (piksel bukan telus/putih)
+        function hasCanvasInk(canvas) {
+            const ctx = canvas.getContext('2d');
+            const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+            for (let i = 0; i < data.length; i += 4) {
+                const r = data[i], g = data[i+1], b = data[i+2], a = data[i+3];
+                if (a > 0 && (r < 245 || g < 245 || b < 245)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        window.clearSignature = (id) => {
+            pads[id].ctx.clearRect(0, 0, pads[id].canvas.width, pads[id].canvas.height);
+            pads[id].isSigned = false;
+        };
         window.kemaskiniHari = () => { const v = document.getElementById('tarikh').value; if(!v) return; const h = ['Ahad', 'Isnin', 'Selasa', 'Rabu', 'Khamis', 'Jumaat', 'Sabtu']; document.getElementById('hari').value = h[new Date(v).getDay()]; };
         window.tambahStaf = () => { const n = document.getElementById('pilihStaf').value, s = document.getElementById('sebabTakHadir').value; if(!n || !s) return; rekodStaf.push({n, s}); pStaf(); };
         window.buangStaf = (i) => { rekodStaf.splice(i, 1); pStaf(); };
@@ -354,7 +374,9 @@
             
             const sPS = document.getElementById('pilihStaf'); semuaStaf.forEach(n => sPS.add(new Option(n, n)));
             const sPC = document.getElementById('namaPencatat'); stafGuru.sort().forEach(n => sPC.add(new Option(n, n)));
-            const sPY = document.getElementById('namaPenyemak'); stafPentadbir.sort().forEach(n => sPY.add(new Option(n, n)));
+            const sPY = document.getElementById('namaPenyemak');
+            sPY.add(new Option("-- Pilih Penyemak (Opsional) --", ""));
+            stafPentadbir.sort().forEach(n => sPY.add(new Option(n, n)));
             
             const now = new Date();
             const currentMonth = String(now.getMonth() + 1).padStart(2, '0');
@@ -384,18 +406,32 @@
 
         window.hantarLaporan = async (e) => {
             e.preventDefault();
-            if(!pads['signPad1'].isSigned) return alert("Sila turunkan tandatangan pada 'Disediakan Oleh'.");
+            const hasSign1 = pads['signPad1'].isSigned || hasCanvasInk(pads['signPad1'].canvas);
+            if (!hasSign1) return alert("Sila turunkan tandatangan pada 'Disediakan Oleh'.");
+
+            const hasSign2 = pads['signPad2'].isSigned || hasCanvasInk(pads['signPad2'].canvas);
+            const sign1DataURL = pads['signPad1'].canvas.toDataURL('image/png');
+            const sign2DataURL = hasSign2 ? pads['signPad2'].canvas.toDataURL('image/png') : null;
             
             const payload = {
-                tarikh: document.getElementById('tarikh').value, hari: document.getElementById('hari').value, minggu: document.getElementById('minggu').value, kumpulan: document.getElementById('kumpulan').value,
+                tarikh: document.getElementById('tarikh').value,
+                hari: document.getElementById('hari').value,
+                minggu: document.getElementById('minggu').value,
+                kumpulan: document.getElementById('kumpulan').value,
                 kehadiran: JSON.stringify(dataKelas.map((_, i) => parseInt(document.getElementById(`th_${i}`).value) || 0)),
                 kebersihan: JSON.stringify(kawasanBersih.map((_, i) => document.querySelector(`input[name="b_${i}"]:checked`).value)),
                 disiplin: document.getElementById('catatan_disiplin').value,
                 peristiwa: JSON.stringify(slots.map((_, i) => document.getElementById(`slot_${i}`).value)),
-                staf: JSON.stringify(rekodStaf), ulasan: document.getElementById('ulasan').value, pencatat: document.getElementById('namaPencatat').value, penyemak: document.getElementById('namaPenyemak').value,
-                sign1: pads['signPad1'].canvas.toDataURL('image/png'),
-                sign2: pads['signPad2'].isSigned ? pads['signPad2'].canvas.toDataURL('image/png') : null,
-                createdAt: Date.now()
+                staf: JSON.stringify(rekodStaf),
+                ulasan: document.getElementById('ulasan').value,
+                pencatat: document.getElementById('namaPencatat').value,
+                penyemak: document.getElementById('namaPenyemak').value,
+                sign1: sign1DataURL,
+                tandatanganPelapor: sign1DataURL,
+                sign2: sign2DataURL,
+                tandatanganPenyemak: sign2DataURL,
+                createdAt: currentEditId ? (listRekod.find(x => x.docId === currentEditId)?.createdAt || Date.now()) : Date.now(),
+                updatedAt: Date.now()
             };
             
             document.getElementById('modalLoading').classList.remove('hidden'); document.getElementById('modalLoading').classList.add('flex');
@@ -434,14 +470,14 @@
                 <div class="bg-white p-4 rounded-xl shadow-sm flex flex-col gap-3 border border-gray-200">
                     <div class="flex justify-between items-start">
                         <div>
-                            <h4 class="font-bold text-sm text-gray-800">${r.tarikh}</h4>
-                            <p class="text-[10px] text-primary font-bold uppercase mt-1">${r.kumpulan}</p>
+                            <h4 class="font-bold text-sm text-gray-800">${r.tarikh} (${r.hari || ''})</h4>
+                            <p class="text-[10px] text-primary font-bold uppercase mt-1">${r.kumpulan} • Minggu ${r.minggu}</p>
                             <p class="text-[10px] text-gray-500">Oleh: ${r.pencatat}</p>
                         </div>
+                        ${(r.sign1 || r.tandatanganPelapor) ? '<span class="text-[10px] bg-green-100 text-green-700 font-bold px-2 py-0.5 rounded-full"><i class="fas fa-signature mr-1"></i>Bertandatangan</span>' : ''}
                     </div>
-                    <div class="grid grid-cols-4 gap-2 border-t pt-3">
+                    <div class="grid grid-cols-3 gap-2 border-t pt-3">
                         <button type="button" onclick="window.cetakLaporanFromList('${r.docId}')" class="text-indigo-600 p-2 bg-indigo-50 rounded font-semibold text-[10px] flex flex-col items-center justify-center gap-1"><i class="fas fa-print text-sm"></i> Cetak</button>
-                        <button type="button" onclick="window.muatTurunPDFFromList('${r.docId}')" class="text-blue-600 p-2 bg-blue-50 rounded font-semibold text-[10px] flex flex-col items-center justify-center gap-1"><i class="fas fa-file-pdf text-sm"></i> PDF</button>
                         <button type="button" onclick="window.editById('${r.docId}')" class="text-yellow-600 p-2 bg-yellow-50 rounded font-semibold text-[10px] flex flex-col items-center justify-center gap-1"><i class="fas fa-pencil-alt text-sm"></i> Edit</button>
                         <button type="button" onclick="window.hapusRekod('${r.docId}')" class="text-red-500 p-2 bg-red-50 rounded font-semibold text-[10px] flex flex-col items-center justify-center gap-1"><i class="fas fa-trash text-sm"></i> Padam</button>
                     </div>
@@ -449,23 +485,42 @@
         };
 
         window.cetakLaporanFromList = (id) => { const idx = listRekod.findIndex(r => r.docId === id); if(idx !== -1) window.cetakLaporan(idx); };
-        window.muatTurunPDFFromList = (id) => { const idx = listRekod.findIndex(r => r.docId === id); if(idx !== -1) window.muatTurunPDF(idx); };
         
         window.editById = (id) => {
             const r = listRekod.find(x => x.docId === id); currentEditId = id;
             document.getElementById('tarikh').value = r.tarikh; window.kemaskiniHari();
             document.getElementById('minggu').value = r.minggu; document.getElementById('kumpulan').value = r.kumpulan;
-            document.getElementById('catatan_disiplin').value = r.disiplin; document.getElementById('ulasan').value = r.ulasan;
-            document.getElementById('namaPencatat').value = r.pencatat; document.getElementById('namaPenyemak').value = r.penyemak;
+            document.getElementById('catatan_disiplin').value = r.disiplin || ''; document.getElementById('ulasan').value = r.ulasan || '';
+            document.getElementById('namaPencatat').value = r.pencatat || ''; document.getElementById('namaPenyemak').value = r.penyemak || '';
             
-            JSON.parse(r.kehadiran).forEach((val, i) => { if(document.getElementById(`th_${i}`)) document.getElementById(`th_${i}`).value = val; });
-            JSON.parse(r.kebersihan).forEach((val, i) => { const rad = document.querySelector(`input[name="b_${i}"][value="${val}"]`); if(rad) rad.checked = true; });
-            JSON.parse(r.peristiwa).forEach((val, i) => { if(document.getElementById(`slot_${i}`)) document.getElementById(`slot_${i}`).value = val; });
+            JSON.parse(r.kehadiran || "[]").forEach((val, i) => { if(document.getElementById(`th_${i}`)) document.getElementById(`th_${i}`).value = val; });
+            JSON.parse(r.kebersihan || "[]").forEach((val, i) => { const rad = document.querySelector(`input[name="b_${i}"][value="${val}"]`); if(rad) rad.checked = true; });
+            JSON.parse(r.peristiwa || "[]").forEach((val, i) => { if(document.getElementById(`slot_${i}`)) document.getElementById(`slot_${i}`).value = val; });
             
-            rekodStaf = JSON.parse(r.staf); pStaf();
+            rekodStaf = JSON.parse(r.staf || "[]"); pStaf();
             
-            const img1 = new Image(); img1.src = r.sign1; img1.onload = () => pads['signPad1'].ctx.drawImage(img1, 0, 0); pads['signPad1'].isSigned = true;
-            if (r.sign2) { const img2 = new Image(); img2.src = r.sign2; img2.onload = () => pads['signPad2'].ctx.drawImage(img2, 0, 0); pads['signPad2'].isSigned = true; }
+            window.clearSignature('signPad1');
+            window.clearSignature('signPad2');
+
+            const savedSign1 = r.sign1 || r.tandatanganPelapor;
+            if (savedSign1) {
+                const img1 = new Image();
+                img1.onload = () => {
+                    pads['signPad1'].ctx.drawImage(img1, 0, 0, pads['signPad1'].canvas.width, pads['signPad1'].canvas.height);
+                    pads['signPad1'].isSigned = true;
+                };
+                img1.src = savedSign1;
+            }
+
+            const savedSign2 = r.sign2 || r.tandatanganPenyemak;
+            if (savedSign2) {
+                const img2 = new Image();
+                img2.onload = () => {
+                    pads['signPad2'].ctx.drawImage(img2, 0, 0, pads['signPad2'].canvas.width, pads['signPad2'].canvas.height);
+                    pads['signPad2'].isSigned = true;
+                };
+                img2.src = savedSign2;
+            }
             
             document.getElementById('statusEdit').classList.remove('hidden'); document.getElementById('btnHantar').innerHTML = "KEMASKINI LAPORAN";
             window.tukarTab('borang'); window.scrollTo(0,0);
@@ -474,120 +529,127 @@
         window.batalEdit = () => { resetBorang(); };
         window.hapusRekod = async (id) => { if(confirm("Padam rekod secara kekal?")) await deleteDoc(doc(db, 'artifacts', appIdInternal, 'public', 'data', 'laporan_guru', id)); };
 
-        // ================= TEMPLAT HTML UNTUK CETAK & PDF =================
-        const getReportHTML = (r, isPrint, isMonthlyBatch = false) => {
+        // ================= TEMPLAT HTML CETAKAN (KEKAL WARNA & TANDATANGAN) =================
+        const getReportHTML = (r, isMonthlyBatch = false) => {
             const attendance = JSON.parse(r.kehadiran || "[]");
             const kebersihan = JSON.parse(r.kebersihan || "[]");
             const peristiwa = JSON.parse(r.peristiwa || "[]");
             const staf = JSON.parse(r.staf || "[]");
             const jawatanPenyemak = r.penyemak ? (rolePentadbir[r.penyemak] || "") : "";
 
+            // Ambil tanda tangan pelapor & penyemak dari rekod tersimpan (sokong medan sign1 & tandatanganPelapor)
+            const signPelaporSrc = r.sign1 || r.tandatanganPelapor || "";
+            const signPenyemakSrc = r.sign2 || r.tandatanganPenyemak || "";
+
             let gS = 0, gT = 0, gH = 0;
             const tableRows = attendance.map((tak, i) => {
                 const k = dataKelas[i]; const s = k.j; const h = s - tak; const p = s === 0 ? 0 : Math.round((h/s)*100);
                 gS += s; gT += tak; gH += h;
-                return `<tr><td style="border:1px solid #000; padding:3px 4px; font-size:8.5pt;">${k.n}</td><td style="border:1px solid #000; padding:3px 4px; text-align:center; font-size:8.5pt;">${s}</td><td style="border:1px solid #000; padding:3px 4px; text-align:center; font-size:8.5pt;">${tak}</td><td style="border:1px solid #000; padding:3px 4px; text-align:center; font-size:8.5pt;">${h}</td><td style="border:1px solid #000; padding:3px 4px; text-align:center; font-size:8.5pt;">${p}%</td></tr>`;
+                return `<tr><td style="border:1px solid #000; padding:4px; font-size:9pt;">${k.n}</td><td style="border:1px solid #000; padding:4px; text-align:center; font-size:9pt;">${s}</td><td style="border:1px solid #000; padding:4px; text-align:center; font-size:9pt;">${tak}</td><td style="border:1px solid #000; padding:4px; text-align:center; font-size:9pt;">${h}</td><td style="border:1px solid #000; padding:4px; text-align:center; font-size:9pt;">${p}%</td></tr>`;
             }).join('');
 
-            const containerWidth = isPrint ? '100%' : '980px';
             const pageBreakAttr = isMonthlyBatch ? 'page-break-after: always;' : '';
 
             return `
-                <div style="width: ${containerWidth}; max-width: 100%; padding: 10px 12px; font-family: Arial, sans-serif; background: #fff; color: #000; line-height: 1.35; margin: 0 auto; box-sizing: border-box; ${pageBreakAttr}">
-                    <div style="text-align:center; border-bottom: 2px solid #1e3a8a; padding-bottom: 8px; margin-bottom: 12px;">
+                <div style="width: 100%; padding: 12px; font-family: Arial, sans-serif; background: #fff; color: #000; line-height: 1.4; margin: 0 auto; box-sizing: border-box; ${pageBreakAttr}">
+                    <div style="text-align:center; border-bottom: 2px solid #1e3a8a; padding-bottom: 10px; margin-bottom: 15px;">
                         <table style="width:100%; border:none;">
                             <tr>
-                                <td style="width:75px; text-align:left; border:none;"><img src="logo.png" style="height: 55px;" onerror="this.style.display='none'"/></td>
+                                <td style="width:80px; text-align:left; border:none;"><img src="logo.png" style="height: 60px;" onerror="this.style.display='none'"/></td>
                                 <td style="text-align:center; border:none; vertical-align:middle;">
-                                    <h2 style="margin:0; font-size: 15pt; color: #1e3a8a;">LAPORAN HARIAN GURU BERTUGAS</h2>
-                                    <h3 style="margin:0; font-size: 11pt;">SK PENDIDIKAN KHAS MIRI</h3>
+                                    <h2 style="margin:0; font-size: 16pt; color: #1e3a8a; -webkit-print-color-adjust:exact; print-color-adjust:exact;">LAPORAN HARIAN GURU BERTUGAS</h2>
+                                    <h3 style="margin:0; font-size: 12pt;">SK PENDIDIKAN KHAS MIRI</h3>
                                 </td>
-                                <td style="width:75px; border:none;"></td>
+                                <td style="width:80px; border:none;"></td>
                             </tr>
                         </table>
                     </div>
 
-                    <table style="width:100%; border-collapse: collapse; margin-bottom: 12px; table-layout: fixed;">
+                    <table style="width:100%; border-collapse: collapse; margin-bottom: 15px; table-layout: fixed;">
                         <tr>
-                            <td style="border:1px solid #000; padding:5px; font-weight:bold; background:#f3f4f6; width:15%; font-size:9.5pt;">Tarikh</td>
-                            <td style="border:1px solid #000; padding:5px; width:35%; font-size:9.5pt;">${r.tarikh}</td>
-                            <td style="border:1px solid #000; padding:5px; font-weight:bold; background:#f3f4f6; width:15%; font-size:9.5pt;">Hari</td>
-                            <td style="border:1px solid #000; padding:5px; width:35%; font-size:9.5pt;">${r.hari}</td>
+                            <td style="border:1px solid #000; padding:6px; font-weight:bold; background:#f3f4f6; width:15%; font-size:10pt; -webkit-print-color-adjust:exact; print-color-adjust:exact;">Tarikh</td>
+                            <td style="border:1px solid #000; padding:6px; width:35%; font-size:10pt;">${r.tarikh}</td>
+                            <td style="border:1px solid #000; padding:6px; font-weight:bold; background:#f3f4f6; width:15%; font-size:10pt; -webkit-print-color-adjust:exact; print-color-adjust:exact;">Hari</td>
+                            <td style="border:1px solid #000; padding:6px; width:35%; font-size:10pt;">${r.hari}</td>
                         </tr>
                         <tr>
-                            <td style="border:1px solid #000; padding:5px; font-weight:bold; background:#f3f4f6; font-size:9.5pt;">Kumpulan</td>
-                            <td style="border:1px solid #000; padding:5px; font-size:9.5pt;">${r.kumpulan}</td>
-                            <td style="border:1px solid #000; padding:5px; font-weight:bold; background:#f3f4f6; font-size:9.5pt;">Minggu</td>
-                            <td style="border:1px solid #000; padding:5px; font-size:9.5pt;">Minggu ${r.minggu}</td>
+                            <td style="border:1px solid #000; padding:6px; font-weight:bold; background:#f3f4f6; font-size:10pt; -webkit-print-color-adjust:exact; print-color-adjust:exact;">Kumpulan</td>
+                            <td style="border:1px solid #000; padding:6px; font-size:10pt;">${r.kumpulan}</td>
+                            <td style="border:1px solid #000; padding:6px; font-weight:bold; background:#f3f4f6; font-size:10pt; -webkit-print-color-adjust:exact; print-color-adjust:exact;">Minggu</td>
+                            <td style="border:1px solid #000; padding:6px; font-size:10pt;">Minggu ${r.minggu}</td>
                         </tr>
                     </table>
 
-                    <table style="width: 100%; border: none; border-collapse: collapse; margin-bottom: 8px; table-layout: fixed;">
+                    <table style="width: 100%; border: none; border-collapse: collapse; margin-bottom: 10px; table-layout: fixed;">
                         <tr>
-                            <td style="width: 55%; border: none; vertical-align: top; padding-right: 10px;">
-                                <div style="background:#1e3a8a; color:#fff; padding:5px; margin:0 0 6px 0; font-size: 9.5pt; font-weight:bold; text-align: center;">DATA KEHADIRAN MURID</div>
+                            <td style="width: 55%; border: none; vertical-align: top; padding-right: 15px;">
+                                <div style="background:#1e3a8a; color:#fff; padding:6px; margin:0 0 8px 0; font-size: 10pt; font-weight:bold; text-align: center; -webkit-print-color-adjust:exact; print-color-adjust:exact;">DATA KEHADIRAN MURID</div>
                                 <table style="width:100%; border-collapse: collapse; table-layout: fixed;">
-                                    <thead><tr style="background:#f3f4f6;">
-                                        <th style="border:1px solid #000; padding:4px; text-align:left; font-size:8.5pt; width:36%;">Kelas</th>
-                                        <th style="border:1px solid #000; padding:4px; font-size:8.5pt; width:16%;">Jumlah</th>
-                                        <th style="border:1px solid #000; padding:4px; font-size:8.5pt; width:16%;">T.Hadir</th>
-                                        <th style="border:1px solid #000; padding:4px; font-size:8.5pt; width:16%;">Hadir</th>
-                                        <th style="border:1px solid #000; padding:4px; font-size:8.5pt; width:16%;">%</th>
+                                    <thead><tr style="background:#f3f4f6; -webkit-print-color-adjust:exact; print-color-adjust:exact;">
+                                        <th style="border:1px solid #000; padding:5px; text-align:left; font-size:9pt; width:36%;">Kelas</th>
+                                        <th style="border:1px solid #000; padding:5px; font-size:9pt; width:16%;">Jumlah</th>
+                                        <th style="border:1px solid #000; padding:5px; font-size:9pt; width:16%;">T.Hadir</th>
+                                        <th style="border:1px solid #000; padding:5px; font-size:9pt; width:16%;">Hadir</th>
+                                        <th style="border:1px solid #000; padding:5px; font-size:9pt; width:16%;">%</th>
                                     </tr></thead>
                                     <tbody>${tableRows}</tbody>
-                                    <tr style="font-weight:bold; background:#e5e7eb;">
-                                        <td style="border:1px solid #000; padding:4px; text-align:left; font-size:8.5pt;">JUMLAH</td>
-                                        <td style="border:1px solid #000; padding:4px; text-align:center; font-size:8.5pt;">${gS}</td>
-                                        <td style="border:1px solid #000; padding:4px; text-align:center; font-size:8.5pt;">${gT}</td>
-                                        <td style="border:1px solid #000; padding:4px; text-align:center; font-size:8.5pt;">${gH}</td>
-                                        <td style="border:1px solid #000; padding:4px; text-align:center; font-size:8.5pt;">${gS===0?0:Math.round((gH/gS)*100)}%</td>
+                                    <tr style="font-weight:bold; background:#e5e7eb; -webkit-print-color-adjust:exact; print-color-adjust:exact;">
+                                        <td style="border:1px solid #000; padding:5px; text-align:left; font-size:9pt;">JUMLAH</td>
+                                        <td style="border:1px solid #000; padding:5px; text-align:center; font-size:9pt;">${gS}</td>
+                                        <td style="border:1px solid #000; padding:5px; text-align:center; font-size:9pt;">${gT}</td>
+                                        <td style="border:1px solid #000; padding:5px; text-align:center; font-size:9pt;">${gH}</td>
+                                        <td style="border:1px solid #000; padding:5px; text-align:center; font-size:9pt;">${gS===0?0:Math.round((gH/gS)*100)}%</td>
                                     </tr>
                                 </table>
                             </td>
-                            <td style="width: 45%; border: none; vertical-align: top; padding-left: 10px;">
-                                <div style="background:#1e3a8a; color:#fff; padding:5px; margin:0 0 6px 0; font-size: 9.5pt; font-weight:bold; text-align: center;">KEBERSIHAN KAWASAN SEKOLAH</div>
-                                <table style="width:100%; border-collapse: collapse; margin-bottom: 12px; table-layout: fixed;">
-                                    ${kawasanBersih.map((kw, i) => `<tr><td style="border:1px solid #000; padding:4px; width:65%; font-weight:bold; background:#f9fafb; font-size:8.5pt;">${kw}</td><td style="border:1px solid #000; padding:4px; font-size:8.5pt; text-align:center;">${kebersihan[i]}</td></tr>`).join('')}
+                            <td style="width: 45%; border: none; vertical-align: top; padding-left: 15px;">
+                                <div style="background:#1e3a8a; color:#fff; padding:6px; margin:0 0 8px 0; font-size: 10pt; font-weight:bold; text-align: center; -webkit-print-color-adjust:exact; print-color-adjust:exact;">KEBERSIHAN KAWASAN SEKOLAH</div>
+                                <table style="width:100%; border-collapse: collapse; margin-bottom: 15px; table-layout: fixed;">
+                                    ${kawasanBersih.map((kw, i) => `<tr><td style="border:1px solid #000; padding:5px; width:65%; font-weight:bold; background:#f9fafb; font-size:9pt; -webkit-print-color-adjust:exact; print-color-adjust:exact;">${kw}</td><td style="border:1px solid #000; padding:5px; font-size:9pt; text-align:center;">${kebersihan[i]}</td></tr>`).join('')}
                                 </table>
-                                <div style="border: 1px solid #000; padding:7px; background:#f9fafb; min-height:55px; margin-bottom: 12px; font-size:8.5pt; word-wrap: break-word;">
+                                <div style="border: 1px solid #000; padding:8px; background:#f9fafb; min-height:60px; margin-bottom: 15px; font-size:9pt; word-wrap: break-word; -webkit-print-color-adjust:exact; print-color-adjust:exact;">
                                     <strong>Catatan Disiplin:</strong><br>${r.disiplin || 'Terkawal.'}
                                 </div>
-                                <div style="background:#1e3a8a; color:#fff; padding:5px; margin:0 0 6px 0; font-size: 9.5pt; font-weight:bold; text-align: center;">STAF TIDAK HADIR</div>
-                                <div style="border: 1px solid #000; padding:7px; min-height:70px; font-size:8.5pt;">
+                                <div style="background:#1e3a8a; color:#fff; padding:6px; margin:0 0 8px 0; font-size: 10pt; font-weight:bold; text-align: center; -webkit-print-color-adjust:exact; print-color-adjust:exact;">STAF TIDAK HADIR</div>
+                                <div style="border: 1px solid #000; padding:8px; min-height:80px; font-size:9pt;">
                                     <ul style="margin:0; padding-left:15px;">
-                                        ${staf.length > 0 ? staf.map(s => `<li style="margin-bottom:2px;">${s.n} (${s.s})</li>`).join('') : '<li>Tiada staf tidak hadir.</li>'}
+                                        ${staf.length > 0 ? staf.map(s => `<li style="margin-bottom:3px;">${s.n} (${s.s})</li>`).join('') : '<li>Tiada staf tidak hadir.</li>'}
                                     </ul>
                                 </div>
                             </td>
                         </tr>
                     </table>
 
-                    <div style="page-break-before: always; margin-top: 20px;"></div>
+                    <div style="page-break-before: always; margin-top: 30px;"></div>
 
-                    <div style="background:#1e3a8a; color:#fff; padding:5px; margin:10px 0 6px 0; font-size: 9.5pt; font-weight:bold;">CATATAN PERISTIWA SEMASA</div>
+                    <div style="background:#1e3a8a; color:#fff; padding:6px; margin:15px 0 8px 0; font-size: 10pt; font-weight:bold; -webkit-print-color-adjust:exact; print-color-adjust:exact;">CATATAN PERISTIWA SEMASA</div>
                     <table style="width:100%; border-collapse: collapse; table-layout: fixed;">
-                        ${peristiwa.map((txt, i) => `<tr><td style="border:1px solid #000; padding:6px; width:22%; font-weight:bold; background:#f3f4f6; font-size:8.5pt; vertical-align:top;">${slots[i]}</td><td style="border:1px solid #000; padding:6px; white-space:pre-wrap; font-size:8.5pt; vertical-align:top; word-wrap: break-word;">${txt || '-'}</td></tr>`).join('')}
+                        ${peristiwa.map((txt, i) => `<tr><td style="border:1px solid #000; padding:8px; width:22%; font-weight:bold; background:#f3f4f6; font-size:9pt; vertical-align:top; -webkit-print-color-adjust:exact; print-color-adjust:exact;">${slots[i]}</td><td style="border:1px solid #000; padding:8px; white-space:pre-wrap; font-size:9pt; vertical-align:top; word-wrap: break-word;">${txt || '-'}</td></tr>`).join('')}
                     </table>
 
-                    <div style="background:#1e3a8a; color:#fff; padding:5px; margin:12px 0 6px 0; font-size: 9.5pt; font-weight:bold;">ULASAN / REFLEKSI GURU BERTUGAS</div>
-                    <div style="border: 1px solid #000; padding:10px; min-height:55px; white-space: pre-wrap; font-size: 8.5pt; background: #fafafa; word-wrap: break-word;">${r.ulasan || 'Tiada ulasan tambahan.'}</div>
+                    <div style="background:#1e3a8a; color:#fff; padding:6px; margin:15px 0 8px 0; font-size: 10pt; font-weight:bold; -webkit-print-color-adjust:exact; print-color-adjust:exact;">ULASAN / REFLEKSI GURU BERTUGAS</div>
+                    <div style="border: 1px solid #000; padding:12px; min-height:60px; white-space: pre-wrap; font-size: 9pt; background: #fafafa; word-wrap: break-word; -webkit-print-color-adjust:exact; print-color-adjust:exact;">${r.ulasan || 'Tiada ulasan tambahan.'}</div>
 
-                    <table style="width:100%; margin-top:30px; border: none; text-align: center; table-layout: fixed;">
+                    <table style="width:100%; margin-top:40px; border: none; text-align: center; table-layout: fixed;">
                         <tr>
                             <td style="width:50%; border: none; vertical-align:bottom;">
-                                <p style="margin:0 0 8px 0; font-size: 9.5pt; font-weight: bold;">Disediakan Oleh:</p>
-                                <img src="${r.sign1}" style="height:65px; margin: 0 auto;" onerror="this.style.display='none'"/><br>
-                                <div style="border-top: 1px solid #000; width: 70%; margin: 5px auto 0 auto; padding-top: 4px;">
-                                    <strong style="font-size: 9.5pt;">${r.pencatat}</strong><br>
-                                    <span style="font-size: 8.5pt; color: #444;">Guru Bertugas Mingguan</span>
+                                <p style="margin:0 0 10px 0; font-size: 10pt; font-weight: bold;">Disediakan Oleh:</p>
+                                <div style="height:75px; display:flex; align-items:center; justify-content:center;">
+                                    ${signPelaporSrc ? `<img src="${signPelaporSrc}" alt="Tandatangan Pelapor" style="max-height:70px; max-width:220px; display:block; margin:0 auto;"/>` : ''}
+                                </div>
+                                <div style="border-top: 1px solid #000; width: 70%; margin: 5px auto 0 auto; padding-top: 5px;">
+                                    <strong style="font-size: 10pt;">${r.pencatat}</strong><br>
+                                    <span style="font-size: 9pt; color: #444;">Guru Bertugas Mingguan</span>
                                 </div>
                             </td>
                             <td style="width:50%; border: none; vertical-align:bottom;">
-                                <p style="margin:0 0 8px 0; font-size: 9.5pt; font-weight: bold;">Disemak Oleh:</p>
-                                ${r.sign2 ? `<img src="${r.sign2}" style="height:65px; margin: 0 auto;"/>` : '<div style="height:65px;"></div>'}
-                                <div style="border-top: 1px solid #000; width: 70%; margin: 5px auto 0 auto; padding-top: 4px;">
-                                    <strong style="font-size: 9.5pt;">${r.penyemak || '<span style="color:#fff;">_</span>'}</strong><br>
-                                    <span style="font-size: 8.5pt; color: #444;">${jawatanPenyemak || '<span style="color:#fff;">_</span>'}</span>
+                                <p style="margin:0 0 10px 0; font-size: 10pt; font-weight: bold;">Disemak Oleh:</p>
+                                <div style="height:75px; display:flex; align-items:center; justify-content:center;">
+                                    ${signPenyemakSrc ? `<img src="${signPenyemakSrc}" alt="Tandatangan Penyemak" style="max-height:70px; max-width:220px; display:block; margin:0 auto;"/>` : ''}
+                                </div>
+                                <div style="border-top: 1px solid #000; width: 70%; margin: 5px auto 0 auto; padding-top: 5px;">
+                                    <strong style="font-size: 10pt;">${r.penyemak || '<span style="color:#fff;">_</span>'}</strong><br>
+                                    <span style="font-size: 9pt; color: #444;">${jawatanPenyemak || '<span style="color:#fff;">_</span>'}</span>
                                 </div>
                             </td>
                         </tr>
@@ -595,66 +657,34 @@
                 </div>`;
         };
 
-        const tungguSemuaImej = (container) => {
-            const imgs = Array.from(container.querySelectorAll('img'));
-            return Promise.all(imgs.map(img => {
-                if (img.complete) return Promise.resolve();
+        // Fungsi pembantu: pastikan semua imej (logo & tandatangan base64) selesai dimuatkan sebelum window.print()
+        const waitForPrintImages = (container) => {
+            const images = Array.from(container.querySelectorAll('img'));
+            return Promise.all(images.map(img => {
+                if (img.complete && img.naturalHeight !== 0) return Promise.resolve();
                 return new Promise(resolve => {
                     img.onload = resolve;
-                    img.onerror = () => { img.style.display = 'none'; resolve(); };
+                    img.onerror = resolve;
                 });
             }));
         };
 
-        // CETAKAN PINTAR (SATU LAPORAN)
-        window.cetakLaporan = (idx) => {
+        // CETAK SATU LAPORAN (BOLEH SAVE AS PDF DI KOMPUTER)
+        window.cetakLaporan = async (idx) => {
             const r = listRekod[idx]; if(!r) return;
+            const originalTitle = document.title;
+            document.title = `LAPORAN_SKPK_${r.tarikh}`;
             const printArea = document.getElementById('print-area');
-            printArea.innerHTML = getReportHTML(r, true, false);
-            window.print();
+            printArea.innerHTML = getReportHTML(r, false);
+            await waitForPrintImages(printArea);
+            setTimeout(() => {
+                window.print();
+                setTimeout(() => { document.title = originalTitle; }, 500);
+            }, 100);
         };
 
-        // MUAT TURUN PDF (SATU LAPORAN)
-        window.muatTurunPDF = async (idx) => {
-            const r = listRekod[idx]; if(!r) return;
-            const loader = document.getElementById('modalLoading');
-            loader.classList.remove('hidden');
-            loader.classList.add('flex');
-
-            const wrapper = document.createElement('div');
-            wrapper.style.position = 'fixed';
-            wrapper.style.left = '0';
-            wrapper.style.top = '0';
-            wrapper.style.width = '980px';
-            wrapper.style.zIndex = '90';
-            wrapper.style.backgroundColor = '#ffffff';
-            wrapper.innerHTML = getReportHTML(r, false, false);
-            document.body.appendChild(wrapper);
-
-            await tungguSemuaImej(wrapper);
-
-            const opt = { 
-                margin: [8, 8, 8, 8], 
-                filename: `LAPORAN_SKPK_${r.tarikh}.pdf`, 
-                image: { type: 'jpeg', quality: 0.92 }, 
-                html2canvas: { scale: 1.5, width: 980, windowWidth: 980, scrollX: 0, scrollY: 0, backgroundColor: '#ffffff' }, 
-                jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' },
-                pagebreak: { mode: ['css', 'legacy'] }
-            };
-
-            try {
-                await html2pdf().set(opt).from(wrapper).save();
-            } catch (err) {
-                alert("Ralat semasa menjana PDF: " + err.message);
-            } finally {
-                if (document.body.contains(wrapper)) document.body.removeChild(wrapper);
-                loader.classList.add('hidden');
-                loader.classList.remove('flex');
-            }
-        };
-
-        // CETAK SEMUA LAPORAN MENGIKUT BULAN YANG DIPILIH
-        window.cetakLaporanBulanan = () => {
+        // CETAK SEMUA LAPORAN MENGIKUT BULAN YANG DIPILIH (BOLEH SAVE AS PDF DI KOMPUTER)
+        window.cetakLaporanBulanan = async () => {
             const bulan = document.getElementById('bulanPilihan').value;
             const tahun = document.getElementById('tahunPilihan').value;
             const prefixTarikh = `${tahun}-${bulan}`;
@@ -667,104 +697,20 @@
                 alert(`Tiada rekod laporan dijumpai untuk bulan ${namaBulanMelayu[bulan]} ${tahun}.`);
                 return;
             }
+
+            const originalTitle = document.title;
+            document.title = `LAPORAN_BULANAN_SKPK_${namaBulanMelayu[bulan]}_${tahun}`;
 
             const printArea = document.getElementById('print-area');
             printArea.innerHTML = rekodBulanan
-                .map((r, i) => getReportHTML(r, true, i < rekodBulanan.length - 1))
+                .map((r, i) => getReportHTML(r, i < rekodBulanan.length - 1))
                 .join('');
-            window.print();
-        };
 
-        // MUAT TURUN SEMUA LAPORAN MENGIKUT BULAN YANG DIPILIH (HALAMAN DEMI HALAMAN)
-        window.muatTurunPDFBulanan = async () => {
-            const bulan = document.getElementById('bulanPilihan').value;
-            const tahun = document.getElementById('tahunPilihan').value;
-            const prefixTarikh = `${tahun}-${bulan}`;
-
-            const rekodBulanan = listRekod
-                .filter(r => r.tarikh && r.tarikh.startsWith(prefixTarikh))
-                .sort((a, b) => a.tarikh.localeCompare(b.tarikh));
-
-            if (rekodBulanan.length === 0) {
-                alert(`Tiada rekod laporan dijumpai untuk bulan ${namaBulanMelayu[bulan]} ${tahun}.`);
-                return;
-            }
-
-            const loader = document.getElementById('modalLoading');
-            loader.classList.remove('hidden');
-            loader.classList.add('flex');
-
-            const wrapper = document.createElement('div');
-            wrapper.style.position = 'fixed';
-            wrapper.style.left = '0';
-            wrapper.style.top = '0';
-            wrapper.style.width = '980px';
-            wrapper.style.zIndex = '90';
-            wrapper.style.backgroundColor = '#ffffff';
-            document.body.appendChild(wrapper);
-
-            try {
-                let mainPdf = null;
-
-                for (let i = 0; i < rekodBulanan.length; i++) {
-                    wrapper.innerHTML = getReportHTML(rekodBulanan[i], false, false);
-                    await tungguSemuaImej(wrapper);
-
-                    const opt = {
-                        margin: [8, 8, 8, 8],
-                        image: { type: 'jpeg', quality: 0.90 },
-                        html2canvas: { scale: 1.4, width: 980, windowWidth: 980, scrollX: 0, scrollY: 0, backgroundColor: '#ffffff' },
-                        jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' },
-                        pagebreak: { mode: ['css', 'legacy'] }
-                    };
-
-                    if (i === 0) {
-                        mainPdf = await html2pdf().set(opt).from(wrapper).toPdf().get('pdf');
-                    } else {
-                        // Tangkap setiap muka surat bagi laporan seterusnya secara berasingan
-                        const pages = wrapper.firstElementChild.children;
-                        // Bahagikan kepada Halaman 1 (Maklumat & Kehadiran) dan Halaman 2 (Peristiwa & Tandatangan)
-                        const page1Wrap = document.createElement('div');
-                        page1Wrap.style.width = '980px';
-                        page1Wrap.style.backgroundColor = '#ffffff';
-                        page1Wrap.style.padding = '10px 12px';
-                        page1Wrap.appendChild(pages[0].cloneNode(true));
-                        page1Wrap.appendChild(pages[1].cloneNode(true));
-                        page1Wrap.appendChild(pages[2].cloneNode(true));
-
-                        const page2Wrap = document.createElement('div');
-                        page2Wrap.style.width = '980px';
-                        page2Wrap.style.backgroundColor = '#ffffff';
-                        page2Wrap.style.padding = '10px 12px';
-                        page2Wrap.appendChild(pages[4].cloneNode(true));
-                        page2Wrap.appendChild(pages[5].cloneNode(true));
-                        page2Wrap.appendChild(pages[6].cloneNode(true));
-                        page2Wrap.appendChild(pages[7].cloneNode(true));
-                        page2Wrap.appendChild(pages[8].cloneNode(true));
-
-                        for (const pWrap of [page1Wrap, page2Wrap]) {
-                            wrapper.innerHTML = '';
-                            wrapper.appendChild(pWrap);
-                            await tungguSemuaImej(wrapper);
-                            const imgData = await html2pdf().set(opt).from(wrapper).outputImg('datauristring');
-                            mainPdf.addPage('a4', 'landscape');
-                            const pageWidth = mainPdf.internal.pageSize.getWidth();
-                            const pageHeight = mainPdf.internal.pageSize.getHeight();
-                            mainPdf.addImage(imgData, 'JPEG', 8, 8, pageWidth - 16, pageHeight - 16);
-                        }
-                    }
-                }
-
-                if (mainPdf) {
-                    mainPdf.save(`LAPORAN_BULANAN_SKPK_${namaBulanMelayu[bulan]}_${tahun}.pdf`);
-                }
-            } catch (err) {
-                alert("Ralat semasa menjana PDF Bulanan: " + err.message);
-            } finally {
-                if (document.body.contains(wrapper)) document.body.removeChild(wrapper);
-                loader.classList.add('hidden');
-                loader.classList.remove('flex');
-            }
+            await waitForPrintImages(printArea);
+            setTimeout(() => {
+                window.print();
+                setTimeout(() => { document.title = originalTitle; }, 500);
+            }, 150);
         };
 
         document.addEventListener('DOMContentLoaded', init);
