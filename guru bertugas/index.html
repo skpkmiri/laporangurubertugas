@@ -69,6 +69,9 @@
                     <p class="text-xs md:text-sm text-blue-200">SK Pendidikan Khas Miri</p>
                 </div>
             </div>
+            <div id="badgeAdminStatus" class="hidden bg-yellow-400 text-blue-950 text-[10px] font-bold px-2.5 py-1 rounded-full shadow">
+                <i class="fas fa-shield-alt mr-1"></i> MOD ADMIN
+            </div>
         </div>
     </header>
 
@@ -98,7 +101,7 @@
                         </div>
                         <div>
                             <label class="form-label text-primary">Kumpulan <span class="required-star">*</span></label>
-                            <select id="kumpulan" required class="form-input">
+                            <select id="kumpulan" required class="form-input" onchange="window.paparAhliKumpulanDipilih()">
                                 <option value="">-- Pilih --</option>
                                 <option value="Kumpulan 1">Kumpulan 1</option>
                                 <option value="Kumpulan 2">Kumpulan 2</option>
@@ -107,6 +110,10 @@
                                 <option value="Kumpulan 5">Kumpulan 5</option>
                             </select>
                         </div>
+                    </div>
+                    <div id="panelAhliKumpulanBorang" class="hidden mt-3 bg-blue-50 border border-blue-200 rounded-lg p-3">
+                        <p class="text-[11px] font-bold text-primary mb-1"><i class="fas fa-users mr-1"></i> Senarai Ahli Kumpulan Bertugas:</p>
+                        <ul id="senaraiAhliKumpulanText" class="text-xs text-gray-700 list-disc pl-5 space-y-0.5"></ul>
                     </div>
                 </div>
 
@@ -204,19 +211,120 @@
                     </div>
                 </div>
 
-                <div class="bg-blue-50 p-4 rounded-xl border border-blue-100">
-                    <label class="form-label text-blue-800 text-xs font-bold">Tapis Mengikut Kumpulan:</label>
-                    <select id="filterKumpulan" onchange="window.paparRekod()" class="form-input border-blue-200">
-                        <option value="Semua">-- Semua Kumpulan --</option>
-                        <option value="Kumpulan 1">Kumpulan 1</option>
-                        <option value="Kumpulan 2">Kumpulan 2</option>
-                        <option value="Kumpulan 3">Kumpulan 3</option>
-                        <option value="Kumpulan 4">Kumpulan 4</option>
-                        <option value="Kumpulan 5">Kumpulan 5</option>
-                    </select>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-blue-50 p-4 rounded-xl border border-blue-100">
+                    <div>
+                        <label class="form-label text-blue-800 text-xs font-bold">Tahun Rekod (Bermula 2026):</label>
+                        <select id="filterTahun" onchange="window.paparRekod()" class="form-input border-blue-200"></select>
+                    </div>
+                    <div>
+                        <label class="form-label text-blue-800 text-xs font-bold">Tapis Mengikut Kumpulan:</label>
+                        <select id="filterKumpulan" onchange="window.paparRekod()" class="form-input border-blue-200">
+                            <option value="Semua">-- Semua Kumpulan --</option>
+                            <option value="Kumpulan 1">Kumpulan 1</option>
+                            <option value="Kumpulan 2">Kumpulan 2</option>
+                            <option value="Kumpulan 3">Kumpulan 3</option>
+                            <option value="Kumpulan 4">Kumpulan 4</option>
+                            <option value="Kumpulan 5">Kumpulan 5</option>
+                        </select>
+                    </div>
                 </div>
             </div>
             <div id="containerRekod" class="space-y-4 pb-10"></div>
+        </div>
+
+        <!-- VIEW: ADMIN -->
+        <div id="view-admin" class="hidden">
+            <div id="adminLoginPanel" class="section-card border-t-primary">
+                <h2 class="section-title"><i class="fas fa-user-lock"></i> Log Masuk Admin</h2>
+                <p class="text-xs text-gray-600 mb-4">Masukkan kata laluan Admin untuk menguruskan perkara borang, jumlah murid kelas, nama staf keberadaan, dan ahli kumpulan.</p>
+                <div class="mb-4">
+                    <label class="form-label text-primary">Kata Laluan Admin</label>
+                    <input type="password" id="adminPassInput" class="form-input" placeholder="Masukkan kata laluan..." onkeydown="if(event.key==='Enter'){event.preventDefault();window.loginAdmin();}">
+                </div>
+                <button type="button" onclick="window.loginAdmin()" class="w-full bg-primary hover:bg-blue-800 text-white font-bold py-3 rounded-xl shadow transition">
+                    <i class="fas fa-sign-in-alt mr-2"></i> Masuk Panel Admin
+                </button>
+            </div>
+
+            <div id="adminDashboardPanel" class="hidden space-y-6 pb-10">
+                <div class="bg-blue-900 text-white p-4 rounded-xl shadow flex justify-between items-center">
+                    <div>
+                        <h2 class="text-base font-bold"><i class="fas fa-cogs mr-2 text-yellow-300"></i> Panel Pengurusan Admin</h2>
+                        <p class="text-[11px] text-blue-200">Perubahan disegerakkan secara langsung ke borang & pangkalan data.</p>
+                    </div>
+                    <button type="button" onclick="window.logoutAdmin()" class="bg-red-500 hover:bg-red-600 text-white text-xs font-bold px-3 py-2 rounded-lg shadow">
+                        <i class="fas fa-sign-out-alt mr-1"></i> Keluar
+                    </button>
+                </div>
+
+                <!-- 1. KEMASKINI PERKARA DALAM BORANG (KEBERSIHAN & SLOT PERISTIWA) -->
+                <div class="section-card border-t-blue-500">
+                    <h3 class="section-title"><i class="fas fa-list-check"></i> 1. Perkara Dalam Borang (Kebersihan & Peristiwa)</h3>
+                    
+                    <div class="mb-6">
+                        <label class="form-label text-primary font-bold">Kawasan Kebersihan</label>
+                        <div class="flex gap-2 mb-3">
+                            <input type="text" id="inputKawasanBaru" class="form-input" placeholder="Cth: 6. MAKMAL KOMPUTER">
+                            <button type="button" onclick="window.tambahKawasanAdmin()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold px-4 rounded-lg text-xs whitespace-nowrap">Tambah</button>
+                        </div>
+                        <div id="adminSenaraiKawasan" class="space-y-2"></div>
+                    </div>
+
+                    <div class="border-t pt-4">
+                        <label class="form-label text-primary font-bold">Slot Masa Peristiwa Semasa</label>
+                        <div class="flex gap-2 mb-3">
+                            <input type="text" id="inputSlotBaru" class="form-input" placeholder="Cth: 1.00 - 2.00 ptg">
+                            <button type="button" onclick="window.tambahSlotAdmin()" class="bg-yellow-600 hover:bg-yellow-700 text-white font-bold px-4 rounded-lg text-xs whitespace-nowrap">Tambah</button>
+                        </div>
+                        <div id="adminSenaraiSlot" class="space-y-2"></div>
+                    </div>
+                </div>
+
+                <!-- 2. KEMASKINI JUMLAH MURID DALAM SETIAP KELAS -->
+                <div class="section-card border-t-accent">
+                    <h3 class="section-title"><i class="fas fa-users-class"></i> 2. Jumlah Murid Setiap Kelas</h3>
+                    <p class="text-xs text-gray-500 mb-3">Kemaskini bilangan murid semasa bagi setiap kelas dan tekan Simpan.</p>
+                    <div class="flex gap-2 mb-4">
+                        <input type="text" id="inputKelasBaruNama" class="form-input" placeholder="Nama Kelas Baru (Cth: 2 BP)">
+                        <input type="number" id="inputKelasBaruJumlah" min="0" class="form-input w-28" placeholder="Jumlah">
+                        <button type="button" onclick="window.tambahKelasAdmin()" class="bg-accent hover:bg-emerald-600 text-white font-bold px-4 rounded-lg text-xs whitespace-nowrap">Tambah Kelas</button>
+                    </div>
+                    <div id="adminSenaraiKelas" class="space-y-2 mb-4"></div>
+                    <button type="button" onclick="window.simpanJumlahKelasAdmin()" class="w-full bg-accent hover:bg-emerald-600 text-white font-bold py-2.5 rounded-lg text-sm shadow">
+                        <i class="fas fa-save mr-1"></i> Simpan Jumlah Murid Kelas
+                    </button>
+                </div>
+
+                <!-- 3. KEMASKINI NAMA STAF KEBERADAAN (TAMBAH & PADAM) -->
+                <div class="section-card border-t-purple-500">
+                    <h3 class="section-title"><i class="fas fa-user-plus"></i> 3. Nama Staf Keberadaan (Tambah & Padam)</h3>
+                    <div class="flex gap-2 mb-3">
+                        <input type="text" id="inputStafBaru" class="form-input" placeholder="NAMA PENUH STAF (HURUF BESAR)">
+                        <button type="button" onclick="window.tambahStafAdmin()" class="bg-purple-600 hover:bg-purple-700 text-white font-bold px-4 rounded-lg text-xs whitespace-nowrap">Tambah Staf</button>
+                    </div>
+                    <div id="adminSenaraiStaf" class="space-y-1.5 max-h-64 overflow-y-auto border rounded-lg p-2 bg-gray-50"></div>
+                </div>
+
+                <!-- 4. KEMASKINI NAMA AHLI KUMPULAN -->
+                <div class="section-card border-t-primary">
+                    <h3 class="section-title"><i class="fas fa-layer-group"></i> 4. Nama Ahli Kumpulan Bertugas</h3>
+                    <div class="mb-3">
+                        <label class="form-label text-primary text-xs">Pilih Kumpulan:</label>
+                        <select id="adminPilihKumpulan" onchange="window.paparAhliKumpulanAdmin()" class="form-input">
+                            <option value="Kumpulan 1">Kumpulan 1</option>
+                            <option value="Kumpulan 2">Kumpulan 2</option>
+                            <option value="Kumpulan 3">Kumpulan 3</option>
+                            <option value="Kumpulan 4">Kumpulan 4</option>
+                            <option value="Kumpulan 5">Kumpulan 5</option>
+                        </select>
+                    </div>
+                    <div class="flex gap-2 mb-3">
+                        <select id="adminSelectAhliStaf" class="form-input"></select>
+                        <button type="button" onclick="window.tambahAhliKumpulanAdmin()" class="bg-primary hover:bg-blue-800 text-white font-bold px-4 rounded-lg text-xs whitespace-nowrap">Tambah Ahli</button>
+                    </div>
+                    <div id="adminSenaraiAhliKumpulan" class="space-y-1.5"></div>
+                </div>
+            </div>
         </div>
     </main>
 
@@ -226,6 +334,9 @@
         </button>
         <button onclick="window.tukarTab('rekod')" id="btn-rekod" class="flex-1 text-gray-400 font-bold border-t-4 border-transparent flex flex-col items-center justify-center gap-1 transition-all">
             <i class="fas fa-history"></i><span class="text-[10px]">REKOD LAPORAN</span>
+        </button>
+        <button onclick="window.tukarTab('admin')" id="btn-admin" class="flex-1 text-gray-400 font-bold border-t-4 border-transparent flex flex-col items-center justify-center gap-1 transition-all">
+            <i class="fas fa-user-shield"></i><span class="text-[10px]">ADMIN</span>
         </button>
     </nav>
 
@@ -247,7 +358,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, collection, addDoc, onSnapshot, deleteDoc, doc, updateDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, collection, addDoc, onSnapshot, deleteDoc, doc, updateDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         const firebaseConfig = {
           apiKey: "AIzaSyDPO6aTZaGonzq4-xWlfpYffym4mKXQUW0",
@@ -263,7 +374,7 @@
         const auth = getAuth(app);
         const appIdInternal = 'skpk-miri-report-system';
 
-        const dataKelas = [
+        let dataKelas = [
             { n: "PRASEKOLAH", j: 7 }, { n: "1 BD", j: 3 }, { n: "3 BD", j: 2 },
             { n: "4 BD", j: 2 }, { n: "5 BD", j: 2 }, { n: "6 BD", j: 2 },
             { n: "4 BL", j: 3 }, { n: "1 BP (DELIMA)", j: 9 }, { n: "1 BP (ZAMRUD)", j: 11 },
@@ -288,9 +399,16 @@
             "MARIATI BINTI JULAIHI", "ALEXANDER LIPA ANAK RANTIE"
         ];
 
-        const semuaStaf = [...stafPentadbir, ...stafGuru].sort();
-        const kawasanBersih = ["1. BILIK DARJAH", "2. TANDAS", "3. RUANG RMT", "4. PERSEKITARAN SEKOLAH", "5. DEWAN"];
-        const slots = ["7.00 - 8.00 pagi", "8.00 - 9.00 pagi", "9.00 - 10.00 pagi", "10.00 - 11.00 pagi", "11.00 - 12.00 tgh", "12.00 - 1.00 tgh"];
+        let semuaStaf = [...stafPentadbir, ...stafGuru].sort();
+        let kawasanBersih = ["1. BILIK DARJAH", "2. TANDAS", "3. RUANG RMT", "4. PERSEKITARAN SEKOLAH", "5. DEWAN"];
+        let slots = ["7.00 - 8.00 pagi", "8.00 - 9.00 pagi", "9.00 - 10.00 pagi", "10.00 - 11.00 pagi", "11.00 - 12.00 tgh", "12.00 - 1.00 tgh"];
+        let ahliKumpulanMap = {
+            "Kumpulan 1": [],
+            "Kumpulan 2": [],
+            "Kumpulan 3": [],
+            "Kumpulan 4": [],
+            "Kumpulan 5": []
+        };
 
         const rolePentadbir = {
             "AZIZ BIN TAHIR": "Guru Besar",
@@ -307,6 +425,48 @@
 
         let isReady = false, listRekod = [], rekodStaf = [], pads = {};
         let currentEditId = null;
+        let isAdminLoggedIn = false;
+
+        const configDocRef = doc(db, 'artifacts', appIdInternal, 'public', 'data', 'tetapan_sistem', 'utama');
+
+        function applyConfigData(cfg) {
+            if (!cfg) return;
+            if (Array.isArray(cfg.dataKelas) && cfg.dataKelas.length > 0) dataKelas = cfg.dataKelas;
+            if (Array.isArray(cfg.kawasanBersih) && cfg.kawasanBersih.length > 0) kawasanBersih = cfg.kawasanBersih;
+            if (Array.isArray(cfg.slots) && cfg.slots.length > 0) slots = cfg.slots;
+            if (Array.isArray(cfg.semuaStaf) && cfg.semuaStaf.length > 0) semuaStaf = [...cfg.semuaStaf].sort();
+            if (cfg.ahliKumpulanMap && typeof cfg.ahliKumpulanMap === 'object') {
+                ahliKumpulanMap = {
+                    "Kumpulan 1": Array.isArray(cfg.ahliKumpulanMap["Kumpulan 1"]) ? cfg.ahliKumpulanMap["Kumpulan 1"] : [],
+                    "Kumpulan 2": Array.isArray(cfg.ahliKumpulanMap["Kumpulan 2"]) ? cfg.ahliKumpulanMap["Kumpulan 2"] : [],
+                    "Kumpulan 3": Array.isArray(cfg.ahliKumpulanMap["Kumpulan 3"]) ? cfg.ahliKumpulanMap["Kumpulan 3"] : [],
+                    "Kumpulan 4": Array.isArray(cfg.ahliKumpulanMap["Kumpulan 4"]) ? cfg.ahliKumpulanMap["Kumpulan 4"] : [],
+                    "Kumpulan 5": Array.isArray(cfg.ahliKumpulanMap["Kumpulan 5"]) ? cfg.ahliKumpulanMap["Kumpulan 5"] : []
+                };
+            }
+            renderBorangDinamik();
+            if (isAdminLoggedIn) renderAdminDashboard();
+        }
+
+        async function simpanTetapanKeFirebase() {
+            const payload = {
+                dataKelas,
+                kawasanBersih,
+                slots,
+                semuaStaf,
+                ahliKumpulanMap,
+                updatedAt: Date.now()
+            };
+            renderBorangDinamik();
+            if (isAdminLoggedIn) renderAdminDashboard();
+            if (isReady) {
+                try {
+                    await setDoc(configDocRef, payload, { merge: true });
+                } catch (err) {
+                    console.error("Ralat simpan tetapan:", err);
+                }
+            }
+        }
 
         signInAnonymously(auth).then(() => {
             onAuthStateChanged(auth, (user) => {
@@ -314,11 +474,33 @@
                     isReady = true;
                     onSnapshot(collection(db, 'artifacts', appIdInternal, 'public', 'data', 'laporan_guru'), (snap) => {
                         listRekod = snap.docs.map(d => ({ docId: d.id, ...d.data() })).sort((a,b) => b.createdAt - a.createdAt);
+                        kemaskiniSenaraiTahun();
                         if (!document.getElementById('view-rekod').classList.contains('hidden')) window.paparRekod();
+                    });
+                    onSnapshot(configDocRef, (snapDoc) => {
+                        if (snapDoc.exists()) {
+                            applyConfigData(snapDoc.data());
+                        }
                     });
                 }
             });
         });
+
+        function kemaskiniSenaraiTahun() {
+            const filterTahunEl = document.getElementById('filterTahun');
+            if (!filterTahunEl) return;
+            const prevVal = filterTahunEl.value || "2026";
+            const tahunSet = new Set(["2026"]);
+            listRekod.forEach(r => {
+                if (r.tarikh && r.tarikh.length >= 4) {
+                    const y = r.tarikh.slice(0, 4);
+                    if (parseInt(y, 10) >= 2026) tahunSet.add(y);
+                }
+            });
+            const sortedYears = Array.from(tahunSet).sort((a, b) => b.localeCompare(a));
+            filterTahunEl.innerHTML = sortedYears.map(y => `<option value="${y}">Tahun ${y}</option>`).join('');
+            filterTahunEl.value = sortedYears.includes(prevVal) ? prevVal : "2026";
+        }
 
         function setupSign(id) {
             const canvas = document.getElementById(id);
@@ -361,17 +543,65 @@
         window.buangStaf = (i) => { rekodStaf.splice(i, 1); pStaf(); };
         const pStaf = () => { const c = document.getElementById('displayStafTakHadir'); c.innerHTML = rekodStaf.map((st, i) => `<div class="flex justify-between bg-white p-2 border rounded items-center"><span>${st.n} <br><span class="text-xs text-gray-500">(${st.s})</span></span><button type="button" onclick="window.buangStaf(${i})" class="text-red-500 font-bold p-2"><i class="fas fa-times"></i></button></div>`).join(''); };
 
-        const init = () => {
+        window.paparAhliKumpulanDipilih = () => {
+            const kump = document.getElementById('kumpulan').value;
+            const panel = document.getElementById('panelAhliKumpulanBorang');
+            const ul = document.getElementById('senaraiAhliKumpulanText');
+            if (!kump || !ahliKumpulanMap[kump] || ahliKumpulanMap[kump].length === 0) {
+                panel.classList.add('hidden');
+                ul.innerHTML = '';
+                return;
+            }
+            panel.classList.remove('hidden');
+            ul.innerHTML = ahliKumpulanMap[kump].map(nama => `<li>${nama}</li>`).join('');
+        };
+
+        function renderBorangDinamik() {
+            const prevTh = dataKelas.map((_, i) => {
+                const el = document.getElementById(`th_${i}`);
+                return el ? el.value : "0";
+            });
+            const prevB = kawasanBersih.map((_, i) => {
+                const checked = document.querySelector(`input[name="b_${i}"]:checked`);
+                return checked ? checked.value : "Memuaskan";
+            });
+            const prevSlot = slots.map((_, i) => {
+                const el = document.getElementById(`slot_${i}`);
+                return el ? el.value : "";
+            });
+            const prevPilihStaf = document.getElementById('pilihStaf').value;
+
             const container = document.getElementById('senaraiKelasContainer');
-            let h = `<table class="w-full text-[11px] text-left border"><thead><tr class="bg-primary text-white"><th class="p-2 border">Kelas</th><th class="p-2 border text-center">T.Hadir</th></tr></thead><tbody>`;
-            dataKelas.forEach((k, i) => { h += `<tr><td class="p-2 border font-bold text-gray-700">${k.n}</td><td class="p-2 border text-center"><input type="number" id="th_${i}" value="0" min="0" max="${k.j}" class="w-12 text-center border p-1 rounded font-bold text-red-600 focus:bg-yellow-50"></td></tr>`; });
+            let h = `<table class="w-full text-[11px] text-left border"><thead><tr class="bg-primary text-white"><th class="p-2 border">Kelas</th><th class="p-2 border text-center">Jumlah Murid</th><th class="p-2 border text-center">T.Hadir</th></tr></thead><tbody>`;
+            dataKelas.forEach((k, i) => {
+                const valTh = prevTh[i] !== undefined ? prevTh[i] : "0";
+                h += `<tr><td class="p-2 border font-bold text-gray-700">${k.n}</td><td class="p-2 border text-center text-gray-600 font-semibold">${k.j}</td><td class="p-2 border text-center"><input type="number" id="th_${i}" value="${valTh}" min="0" max="${k.j}" class="w-12 text-center border p-1 rounded font-bold text-red-600 focus:bg-yellow-50"></td></tr>`;
+            });
             container.innerHTML = h + `</tbody></table>`;
-            
-            kawasanBersih.forEach((kw, i) => { document.getElementById('senaraiKebersihan').innerHTML += `<div class="flex justify-between py-2 border-b items-center"><span class="text-sm font-medium text-gray-700">${kw}</span><div class="segmented-control w-32"><label><input type="radio" name="b_${i}" value="Lemah"><span>L</span></label><label><input type="radio" name="b_${i}" value="Memuaskan" checked><span>M</span></label><label><input type="radio" name="b_${i}" value="Baik"><span>B</span></label></div></div>`; });
-            
-            slots.forEach((sl, i) => { document.getElementById('slotPeristiwa').innerHTML += `<div><label class="form-label text-blue-700 font-bold text-xs">${sl}</label><textarea id="slot_${i}" class="form-input" rows="2" placeholder="Catatan peristiwa..."></textarea></div>`; });
-            
-            const sPS = document.getElementById('pilihStaf'); semuaStaf.forEach(n => sPS.add(new Option(n, n)));
+
+            const bersihEl = document.getElementById('senaraiKebersihan');
+            bersihEl.innerHTML = kawasanBersih.map((kw, i) => {
+                const valB = prevB[i] || "Memuaskan";
+                return `<div class="flex justify-between py-2 border-b items-center"><span class="text-sm font-medium text-gray-700">${kw}</span><div class="segmented-control w-32"><label><input type="radio" name="b_${i}" value="Lemah" ${valB==='Lemah'?'checked':''}><span>L</span></label><label><input type="radio" name="b_${i}" value="Memuaskan" ${valB==='Memuaskan'?'checked':''}><span>M</span></label><label><input type="radio" name="b_${i}" value="Baik" ${valB==='Baik'?'checked':''}><span>B</span></label></div></div>`;
+            }).join('');
+
+            const slotEl = document.getElementById('slotPeristiwa');
+            slotEl.innerHTML = slots.map((sl, i) => {
+                const valS = prevSlot[i] || "";
+                return `<div><label class="form-label text-blue-700 font-bold text-xs">${sl}</label><textarea id="slot_${i}" class="form-input" rows="2" placeholder="Catatan peristiwa...">${valS}</textarea></div>`;
+            }).join('');
+
+            const sPS = document.getElementById('pilihStaf');
+            sPS.innerHTML = '<option value="">-- Pilih Nama Staf --</option>';
+            semuaStaf.forEach(n => sPS.add(new Option(n, n)));
+            if (prevPilihStaf && semuaStaf.includes(prevPilihStaf)) sPS.value = prevPilihStaf;
+
+            window.paparAhliKumpulanDipilih();
+        }
+
+        const init = () => {
+            renderBorangDinamik();
+
             const sPC = document.getElementById('namaPencatat'); stafGuru.sort().forEach(n => sPC.add(new Option(n, n)));
             const sPY = document.getElementById('namaPenyemak');
             sPY.add(new Option("-- Pilih Penyemak (Opsional) --", ""));
@@ -383,12 +613,13 @@
             document.getElementById('bulanPilihan').value = currentMonth;
             
             const tahunSelect = document.getElementById('tahunPilihan');
-            for (let y = currentYear + 1; y >= 2024; y--) {
+            for (let y = Math.max(currentYear + 1, 2026); y >= 2024; y--) {
                 const opt = new Option(y, y);
                 if (y === currentYear) opt.selected = true;
                 tahunSelect.add(opt);
             }
 
+            kemaskiniSenaraiTahun();
             setupSign('signPad1'); setupSign('signPad2');
             document.getElementById('tarikh').valueAsDate = new Date(); window.kemaskiniHari();
         };
@@ -400,6 +631,7 @@
             document.getElementById('statusEdit').classList.add('hidden');
             document.getElementById('btnHantar').innerHTML = "HANTAR LAPORAN";
             document.getElementById('tarikh').valueAsDate = new Date(); window.kemaskiniHari();
+            window.paparAhliKumpulanDipilih();
             window.scrollTo(0,0);
         };
 
@@ -454,33 +686,253 @@
         window.tukarTab = (t) => {
             document.getElementById('view-borang').classList.toggle('hidden', t !== 'borang');
             document.getElementById('view-rekod').classList.toggle('hidden', t !== 'rekod');
-            document.getElementById('btn-borang').className = t === 'borang' ? 'flex-1 text-primary font-bold border-t-4 border-primary bg-blue-50 flex flex-col items-center justify-center gap-1 transition-all' : 'flex-1 text-gray-400 font-bold border-t-4 border-transparent flex flex-col items-center justify-center gap-1 transition-all';
-            document.getElementById('btn-rekod').className = t === 'rekod' ? 'flex-1 text-primary font-bold border-t-4 border-primary bg-blue-50 flex flex-col items-center justify-center gap-1 transition-all' : 'flex-1 text-gray-400 font-bold border-t-4 border-transparent flex flex-col items-center justify-center gap-1 transition-all';
-            if(t === 'rekod') window.paparRekod();
+            document.getElementById('view-admin').classList.toggle('hidden', t !== 'admin');
+
+            const activeCls = 'flex-1 text-primary font-bold border-t-4 border-primary bg-blue-50 flex flex-col items-center justify-center gap-1 transition-all';
+            const inactiveCls = 'flex-1 text-gray-400 font-bold border-t-4 border-transparent flex flex-col items-center justify-center gap-1 transition-all';
+
+            document.getElementById('btn-borang').className = t === 'borang' ? activeCls : inactiveCls;
+            document.getElementById('btn-rekod').className = t === 'rekod' ? activeCls : inactiveCls;
+            document.getElementById('btn-admin').className = t === 'admin' ? activeCls : inactiveCls;
+
+            if (t === 'rekod') window.paparRekod();
+            if (t === 'admin' && isAdminLoggedIn) renderAdminDashboard();
         };
 
+        // ================= FUNGSI ADMIN =================
+        window.loginAdmin = () => {
+            const pass = document.getElementById('adminPassInput').value.trim();
+            if (pass === 'skpkyba4112') {
+                isAdminLoggedIn = true;
+                document.getElementById('adminLoginPanel').classList.add('hidden');
+                document.getElementById('adminDashboardPanel').classList.remove('hidden');
+                document.getElementById('badgeAdminStatus').classList.remove('hidden');
+                document.getElementById('adminPassInput').value = '';
+                renderAdminDashboard();
+            } else {
+                alert("Kata laluan Admin tidak sah.");
+            }
+        };
+
+        window.logoutAdmin = () => {
+            isAdminLoggedIn = false;
+            document.getElementById('adminDashboardPanel').classList.add('hidden');
+            document.getElementById('adminLoginPanel').classList.remove('hidden');
+            document.getElementById('badgeAdminStatus').classList.add('hidden');
+        };
+
+        function renderAdminDashboard() {
+            // 1a. Kawasan Kebersihan
+            document.getElementById('adminSenaraiKawasan').innerHTML = kawasanBersih.map((kw, i) => `
+                <div class="flex justify-between items-center bg-gray-50 p-2 rounded border text-xs">
+                    <span class="font-semibold text-gray-700">${kw}</span>
+                    <button type="button" onclick="window.padamKawasanAdmin(${i})" class="text-red-500 hover:text-red-700 font-bold px-2 py-1"><i class="fas fa-trash"></i></button>
+                </div>
+            `).join('');
+
+            // 1b. Slot Peristiwa
+            document.getElementById('adminSenaraiSlot').innerHTML = slots.map((sl, i) => `
+                <div class="flex justify-between items-center bg-gray-50 p-2 rounded border text-xs">
+                    <span class="font-semibold text-gray-700">${sl}</span>
+                    <button type="button" onclick="window.padamSlotAdmin(${i})" class="text-red-500 hover:text-red-700 font-bold px-2 py-1"><i class="fas fa-trash"></i></button>
+                </div>
+            `).join('');
+
+            // 2. Jumlah Murid Kelas
+            document.getElementById('adminSenaraiKelas').innerHTML = dataKelas.map((k, i) => `
+                <div class="flex justify-between items-center bg-gray-50 p-2 rounded border text-xs gap-2">
+                    <span class="font-bold text-gray-700 flex-1">${k.n}</span>
+                    <input type="number" id="admin_jml_kelas_${i}" value="${k.j}" min="0" class="w-20 border rounded px-2 py-1 text-center font-bold text-primary bg-white">
+                    <button type="button" onclick="window.padamKelasAdmin(${i})" class="text-red-500 hover:text-red-700 font-bold px-2 py-1"><i class="fas fa-trash"></i></button>
+                </div>
+            `).join('');
+
+            // 3. Senarai Staf Keberadaan
+            document.getElementById('adminSenaraiStaf').innerHTML = semuaStaf.map((nama, i) => `
+                <div class="flex justify-between items-center bg-white p-2 rounded border text-xs">
+                    <span class="font-medium text-gray-800">${nama}</span>
+                    <button type="button" onclick="window.padamStafAdmin(${i})" class="text-red-500 hover:text-red-700 font-bold px-2 py-0.5"><i class="fas fa-trash"></i></button>
+                </div>
+            `).join('');
+
+            // 4. Dropdown Staf untuk Ahli Kumpulan
+            const selAhli = document.getElementById('adminSelectAhliStaf');
+            const prevSel = selAhli.value;
+            selAhli.innerHTML = '<option value="">-- Pilih Nama Staf --</option>';
+            semuaStaf.forEach(n => selAhli.add(new Option(n, n)));
+            if (prevSel && semuaStaf.includes(prevSel)) selAhli.value = prevSel;
+
+            window.paparAhliKumpulanAdmin();
+        }
+
+        window.tambahKawasanAdmin = async () => {
+            const val = document.getElementById('inputKawasanBaru').value.trim();
+            if (!val) return;
+            kawasanBersih.push(val);
+            document.getElementById('inputKawasanBaru').value = '';
+            await simpanTetapanKeFirebase();
+        };
+
+        window.padamKawasanAdmin = async (i) => {
+            if (kawasanBersih.length <= 1) return alert("Sekurang-kurangnya satu kawasan kebersihan diperlukan.");
+            kawasanBersih.splice(i, 1);
+            await simpanTetapanKeFirebase();
+        };
+
+        window.tambahSlotAdmin = async () => {
+            const val = document.getElementById('inputSlotBaru').value.trim();
+            if (!val) return;
+            slots.push(val);
+            document.getElementById('inputSlotBaru').value = '';
+            await simpanTetapanKeFirebase();
+        };
+
+        window.padamSlotAdmin = async (i) => {
+            if (slots.length <= 1) return alert("Sekurang-kurangnya satu slot peristiwa diperlukan.");
+            slots.splice(i, 1);
+            await simpanTetapanKeFirebase();
+        };
+
+        window.tambahKelasAdmin = async () => {
+            const nama = document.getElementById('inputKelasBaruNama').value.trim().toUpperCase();
+            const jml = parseInt(document.getElementById('inputKelasBaruJumlah').value, 10);
+            if (!nama || isNaN(jml) || jml < 0) return alert("Sila masukkan nama kelas dan jumlah murid yang sah.");
+            dataKelas.push({ n: nama, j: jml });
+            document.getElementById('inputKelasBaruNama').value = '';
+            document.getElementById('inputKelasBaruJumlah').value = '';
+            await simpanTetapanKeFirebase();
+        };
+
+        window.padamKelasAdmin = async (i) => {
+            if (!confirm(`Padam kelas ${dataKelas[i].n}?`)) return;
+            dataKelas.splice(i, 1);
+            await simpanTetapanKeFirebase();
+        };
+
+        window.simpanJumlahKelasAdmin = async () => {
+            dataKelas = dataKelas.map((k, i) => {
+                const el = document.getElementById(`admin_jml_kelas_${i}`);
+                const jmlBaru = el ? (parseInt(el.value, 10) || 0) : k.j;
+                return { n: k.n, j: Math.max(0, jmlBaru) };
+            });
+            await simpanTetapanKeFirebase();
+            alert("Jumlah murid setiap kelas berjaya dikemaskini.");
+        };
+
+        window.tambahStafAdmin = async () => {
+            const nama = document.getElementById('inputStafBaru').value.trim().toUpperCase();
+            if (!nama) return;
+            if (!semuaStaf.includes(nama)) {
+                semuaStaf.push(nama);
+                semuaStaf.sort();
+            }
+            document.getElementById('inputStafBaru').value = '';
+            await simpanTetapanKeFirebase();
+        };
+
+        window.padamStafAdmin = async (i) => {
+            const nama = semuaStaf[i];
+            if (!confirm(`Padam staf "${nama}" daripada senarai keberadaan?`)) return;
+            semuaStaf.splice(i, 1);
+            Object.keys(ahliKumpulanMap).forEach(k => {
+                ahliKumpulanMap[k] = ahliKumpulanMap[k].filter(x => x !== nama);
+            });
+            await simpanTetapanKeFirebase();
+        };
+
+        window.paparAhliKumpulanAdmin = () => {
+            const kump = document.getElementById('adminPilihKumpulan').value;
+            const senarai = ahliKumpulanMap[kump] || [];
+            document.getElementById('adminSenaraiAhliKumpulan').innerHTML = senarai.length === 0
+                ? `<div class="text-xs text-gray-400 italic py-2">Tiada ahli didaftarkan untuk ${kump}.</div>`
+                : senarai.map((nama, idx) => `
+                    <div class="flex justify-between items-center bg-blue-50/60 p-2 rounded border border-blue-100 text-xs">
+                        <span class="font-semibold text-gray-800">${idx + 1}. ${nama}</span>
+                        <button type="button" onclick="window.padamAhliKumpulanAdmin(${idx})" class="text-red-500 hover:text-red-700 font-bold px-2 py-0.5"><i class="fas fa-times"></i></button>
+                    </div>
+                `).join('');
+        };
+
+        window.tambahAhliKumpulanAdmin = async () => {
+            const kump = document.getElementById('adminPilihKumpulan').value;
+            const nama = document.getElementById('adminSelectAhliStaf').value;
+            if (!nama) return;
+            if (!ahliKumpulanMap[kump]) ahliKumpulanMap[kump] = [];
+            if (!ahliKumpulanMap[kump].includes(nama)) {
+                ahliKumpulanMap[kump].push(nama);
+                await simpanTetapanKeFirebase();
+            }
+        };
+
+        window.padamAhliKumpulanAdmin = async (idx) => {
+            const kump = document.getElementById('adminPilihKumpulan').value;
+            ahliKumpulanMap[kump].splice(idx, 1);
+            await simpanTetapanKeFirebase();
+        };
+
+        // ================= PAPARAN REKOD DIKUMPULKAN MENGIKUT TAHUN (BERMULA 2026) =================
         window.paparRekod = () => {
+            kemaskiniSenaraiTahun();
             const filterVal = document.getElementById('filterKumpulan').value;
+            const tahunDipilih = document.getElementById('filterTahun').value || "2026";
             const c = document.getElementById('containerRekod');
-            let filtered = filterVal === "Semua" ? listRekod : listRekod.filter(r => r.kumpulan === filterVal);
-            if(filtered.length === 0) { c.innerHTML = "<div class='text-center py-20 text-gray-400'>Tiada rekod laporan.</div>"; return; }
-            
-            c.innerHTML = filtered.map((r) => `
-                <div class="bg-white p-4 rounded-xl shadow-sm flex flex-col gap-3 border border-gray-200">
-                    <div class="flex justify-between items-start">
-                        <div>
-                            <h4 class="font-bold text-sm text-gray-800">${r.tarikh} (${r.hari || ''})</h4>
-                            <p class="text-[10px] text-primary font-bold uppercase mt-1">${r.kumpulan} • Minggu ${r.minggu}</p>
-                            <p class="text-[10px] text-gray-500">Oleh: ${r.pencatat}</p>
+
+            const rekodBermula2026 = listRekod.filter(r => r.tarikh && r.tarikh.slice(0, 4) >= "2026");
+
+            const kumpulanMengikutTahun = {};
+            rekodBermula2026.forEach(r => {
+                const yr = r.tarikh.slice(0, 4);
+                if (!kumpulanMengikutTahun[yr]) kumpulanMengikutTahun[yr] = [];
+                kumpulanMengikutTahun[yr].push(r);
+            });
+
+            const tahunKeys = Object.keys(kumpulanMengikutTahun).sort((a, b) => b.localeCompare(a));
+            if (tahunKeys.length === 0) {
+                c.innerHTML = "<div class='text-center py-20 text-gray-400'>Tiada rekod laporan bermula tahun 2026.</div>";
+                return;
+            }
+
+            const yearsToRender = tahunDipilih === "Semua" ? tahunKeys : [tahunDipilih];
+
+            let htmlOutput = "";
+            yearsToRender.forEach(yr => {
+                const senaraiYr = (kumpulanMengikutTahun[yr] || []).filter(r =>
+                    filterVal === "Semua" ? true : r.kumpulan === filterVal
+                );
+
+                htmlOutput += `
+                    <div class="bg-white rounded-xl border border-blue-200 shadow-sm overflow-hidden mb-5">
+                        <div class="bg-primary text-white px-4 py-2.5 flex justify-between items-center">
+                            <span class="font-bold text-sm"><i class="fas fa-calendar mr-2 text-yellow-300"></i> TAHUN ${yr}</span>
+                            <span class="bg-blue-800 text-blue-100 text-[11px] font-bold px-2.5 py-0.5 rounded-full">${senaraiYr.length} Rekod</span>
                         </div>
-                        ${(r.sign1 || r.tandatanganPelapor) ? '<span class="text-[10px] bg-green-100 text-green-700 font-bold px-2 py-0.5 rounded-full"><i class="fas fa-signature mr-1"></i>Bertandatangan</span>' : ''}
+                        <div class="p-3 space-y-3">
+                            ${senaraiYr.length === 0
+                                ? `<div class="text-center py-8 text-gray-400 text-xs">Tiada rekod laporan bagi tahun ${yr} untuk tapisan ini.</div>`
+                                : senaraiYr.map((r) => `
+                                    <div class="bg-gray-50 p-3.5 rounded-xl flex flex-col gap-3 border border-gray-200">
+                                        <div class="flex justify-between items-start">
+                                            <div>
+                                                <h4 class="font-bold text-sm text-gray-800">${r.tarikh} (${r.hari || ''})</h4>
+                                                <p class="text-[10px] text-primary font-bold uppercase mt-1">${r.kumpulan} • Minggu ${r.minggu}</p>
+                                                <p class="text-[10px] text-gray-500">Oleh: ${r.pencatat}</p>
+                                            </div>
+                                            ${(r.sign1 || r.tandatanganPelapor) ? '<span class="text-[10px] bg-green-100 text-green-700 font-bold px-2 py-0.5 rounded-full"><i class="fas fa-signature mr-1"></i>Bertandatangan</span>' : ''}
+                                        </div>
+                                        <div class="grid grid-cols-3 gap-2 border-t pt-2.5">
+                                            <button type="button" onclick="window.cetakLaporanFromList('${r.docId}')" class="text-indigo-600 p-2 bg-indigo-50 rounded font-semibold text-[10px] flex flex-col items-center justify-center gap-1"><i class="fas fa-print text-sm"></i> Cetak</button>
+                                            <button type="button" onclick="window.editById('${r.docId}')" class="text-yellow-600 p-2 bg-yellow-50 rounded font-semibold text-[10px] flex flex-col items-center justify-center gap-1"><i class="fas fa-pencil-alt text-sm"></i> Edit</button>
+                                            <button type="button" onclick="window.hapusRekod('${r.docId}')" class="text-red-500 p-2 bg-red-50 rounded font-semibold text-[10px] flex flex-col items-center justify-center gap-1"><i class="fas fa-trash text-sm"></i> Padam</button>
+                                        </div>
+                                    </div>
+                                `).join('')
+                            }
+                        </div>
                     </div>
-                    <div class="grid grid-cols-3 gap-2 border-t pt-3">
-                        <button type="button" onclick="window.cetakLaporanFromList('${r.docId}')" class="text-indigo-600 p-2 bg-indigo-50 rounded font-semibold text-[10px] flex flex-col items-center justify-center gap-1"><i class="fas fa-print text-sm"></i> Cetak</button>
-                        <button type="button" onclick="window.editById('${r.docId}')" class="text-yellow-600 p-2 bg-yellow-50 rounded font-semibold text-[10px] flex flex-col items-center justify-center gap-1"><i class="fas fa-pencil-alt text-sm"></i> Edit</button>
-                        <button type="button" onclick="window.hapusRekod('${r.docId}')" class="text-red-500 p-2 bg-red-50 rounded font-semibold text-[10px] flex flex-col items-center justify-center gap-1"><i class="fas fa-trash text-sm"></i> Padam</button>
-                    </div>
-                </div>`).join('');
+                `;
+            });
+
+            c.innerHTML = htmlOutput;
         };
 
         window.cetakLaporanFromList = (id) => { const idx = listRekod.findIndex(r => r.docId === id); if(idx !== -1) window.cetakLaporan(idx); };
@@ -489,6 +941,7 @@
             const r = listRekod.find(x => x.docId === id); currentEditId = id;
             document.getElementById('tarikh').value = r.tarikh; window.kemaskiniHari();
             document.getElementById('minggu').value = r.minggu; document.getElementById('kumpulan').value = r.kumpulan;
+            window.paparAhliKumpulanDipilih();
             document.getElementById('catatan_disiplin').value = r.disiplin || ''; document.getElementById('ulasan').value = r.ulasan || '';
             document.getElementById('namaPencatat').value = r.pencatat || ''; document.getElementById('namaPenyemak').value = r.penyemak || '';
             
@@ -541,7 +994,8 @@
 
             let gS = 0, gT = 0, gH = 0;
             const tableRows = attendance.map((tak, i) => {
-                const k = dataKelas[i]; const s = k.j; const h = s - tak; const p = s === 0 ? 0 : Math.round((h/s)*100);
+                const k = dataKelas[i] || { n: `Kelas ${i+1}`, j: 0 };
+                const s = k.j; const h = s - tak; const p = s === 0 ? 0 : Math.round((h/s)*100);
                 gS += s; gT += tak; gH += h;
                 return `<tr><td style="border:1px solid #000; padding:4px; font-size:9pt;">${k.n}</td><td style="border:1px solid #000; padding:4px; text-align:center; font-size:9pt;">${s}</td><td style="border:1px solid #000; padding:4px; text-align:center; font-size:9pt;">${tak}</td><td style="border:1px solid #000; padding:4px; text-align:center; font-size:9pt;">${h}</td><td style="border:1px solid #000; padding:4px; text-align:center; font-size:9pt;">${p}%</td></tr>`;
             }).join('');
@@ -603,7 +1057,7 @@
                             <td style="width: 45%; border: none; vertical-align: top; padding-left: 10px;">
                                 <div style="background:#1e3a8a; color:#fff; padding:5px; margin:0 0 6px 0; font-size: 9.5pt; font-weight:bold; text-align: center; -webkit-print-color-adjust:exact; print-color-adjust:exact;">KEBERSIHAN KAWASAN SEKOLAH</div>
                                 <table style="width:100%; border-collapse: collapse; margin-bottom: 12px; table-layout: fixed;">
-                                    ${kawasanBersih.map((kw, i) => `<tr><td style="border:1px solid #000; padding:4px; width:65%; font-weight:bold; background:#f9fafb; font-size:8.5pt; -webkit-print-color-adjust:exact; print-color-adjust:exact;">${kw}</td><td style="border:1px solid #000; padding:4px; font-size:8.5pt; text-align:center;">${kebersihan[i]}</td></tr>`).join('')}
+                                    ${kawasanBersih.map((kw, i) => `<tr><td style="border:1px solid #000; padding:4px; width:65%; font-weight:bold; background:#f9fafb; font-size:8.5pt; -webkit-print-color-adjust:exact; print-color-adjust:exact;">${kw}</td><td style="border:1px solid #000; padding:4px; font-size:8.5pt; text-align:center;">${kebersihan[i] || 'Memuaskan'}</td></tr>`).join('')}
                                 </table>
                                 <div style="border: 1px solid #000; padding:7px; background:#f9fafb; min-height:55px; margin-bottom: 12px; font-size:8.5pt; word-wrap: break-word; overflow-wrap: break-word; -webkit-print-color-adjust:exact; print-color-adjust:exact;">
                                     <strong>Catatan Disiplin:</strong><br>${r.disiplin || 'Terkawal.'}
@@ -622,7 +1076,7 @@
 
                     <div style="background:#1e3a8a; color:#fff; padding:5px; margin:10px 0 6px 0; font-size: 9.5pt; font-weight:bold; -webkit-print-color-adjust:exact; print-color-adjust:exact;">CATATAN PERISTIWA SEMASA</div>
                     <table style="width:100%; border-collapse: collapse; table-layout: fixed;">
-                        ${peristiwa.map((txt, i) => `<tr><td style="border:1px solid #000; padding:6px; width:24%; font-weight:bold; background:#f3f4f6; font-size:8.5pt; vertical-align:top; -webkit-print-color-adjust:exact; print-color-adjust:exact;">${slots[i]}</td><td style="border:1px solid #000; padding:6px; white-space:pre-wrap; font-size:8.5pt; vertical-align:top; word-wrap: break-word; overflow-wrap: break-word;">${txt || '-'}</td></tr>`).join('')}
+                        ${slots.map((sl, i) => `<tr><td style="border:1px solid #000; padding:6px; width:24%; font-weight:bold; background:#f3f4f6; font-size:8.5pt; vertical-align:top; -webkit-print-color-adjust:exact; print-color-adjust:exact;">${sl}</td><td style="border:1px solid #000; padding:6px; white-space:pre-wrap; font-size:8.5pt; vertical-align:top; word-wrap: break-word; overflow-wrap: break-word;">${peristiwa[i] || '-'}</td></tr>`).join('')}
                     </table>
 
                     <div style="background:#1e3a8a; color:#fff; padding:5px; margin:12px 0 6px 0; font-size: 9.5pt; font-weight:bold; -webkit-print-color-adjust:exact; print-color-adjust:exact;">ULASAN / REFLEKSI GURU BERTUGAS</div>
@@ -666,7 +1120,6 @@
             }));
         };
 
-        // CETAK SATU LAPORAN (AUTO LANDSCAPE, BOLEH TUKAR MANUAL KE POTRAIT)
         window.cetakLaporan = async (idx) => {
             const r = listRekod[idx]; if(!r) return;
             const originalTitle = document.title;
@@ -680,7 +1133,6 @@
             }, 100);
         };
 
-        // CETAK SEMUA LAPORAN MENGIKUT BULAN YANG DIPILIH (AUTO LANDSCAPE, BOLEH TUKAR MANUAL KE POTRAIT)
         window.cetakLaporanBulanan = async () => {
             const bulan = document.getElementById('bulanPilihan').value;
             const tahun = document.getElementById('tahunPilihan').value;
